@@ -930,41 +930,68 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
     window.requestAnimationFrame(syncMobileGalleryIndicators);
   }
 
-  if (desktopBento) {
-    const leadIdx = GALLERY_PHOTOS.findIndex((p) => p.bentoSlot === 'lead');
-    if (leadIdx !== -1) {
-      desktopBento.appendChild(
-        createTile(GALLERY_PHOTOS[leadIdx], leadIdx, 'md:col-span-5 h-[320px] lg:h-[372px]')
-      );
+  if (desktopBento && GALLERY_PHOTOS.length > 0) {
+    const bentoPhotos = GALLERY_PHOTOS.slice(0, 8);
+    const leadPhoto = bentoPhotos[0];
+    const topItems = bentoPhotos.slice(1, 5);
+    const bottomItems = bentoPhotos.slice(5, 8);
+
+    const leadTile = createTile(leadPhoto, 0, 'md:col-span-5 h-[320px] lg:h-[372px]');
+    if (topItems.length === 0) {
+      leadTile.style.gridColumn = '1 / -1';
     }
+    desktopBento.appendChild(leadTile);
 
-    const rightWrapper = document.createElement('div');
-    rightWrapper.className = 'md:col-span-7 grid grid-rows-2 gap-3 h-[320px] lg:h-[372px]';
-
-    const topRow = document.createElement('div');
-    topRow.className = 'grid grid-cols-12 gap-3';
-    const topSpans = ['col-span-3', 'col-span-4', 'col-span-2', 'col-span-3'];
-    let topCount = 0;
-
-    const bottomRow = document.createElement('div');
-    bottomRow.className = 'grid grid-cols-12 gap-3';
-    const bottomSpans = ['col-span-3', 'col-span-3', 'col-span-6'];
-    let bottomCount = 0;
-
-    GALLERY_PHOTOS.forEach((photo, idx) => {
-      if (photo.bentoSlot.startsWith('top-')) {
-        const span = topSpans[topCount] || 'col-span-3';
-        topCount += 1;
-        topRow.appendChild(createTile(photo, idx, `${span} h-full`));
-      } else if (photo.bentoSlot.startsWith('bottom-')) {
-        const span = bottomSpans[bottomCount] || 'col-span-4';
-        bottomCount += 1;
-        bottomRow.appendChild(createTile(photo, idx, `${span} h-full`));
+    if (topItems.length > 0) {
+      const rightWrapper = document.createElement('div');
+      rightWrapper.className = 'md:col-span-7 grid grid-rows-2 gap-3 h-[320px] lg:h-[372px]';
+      if (bottomItems.length === 0) {
+        rightWrapper.style.gridTemplateRows = 'minmax(0, 1fr)';
       }
-    });
 
-    rightWrapper.append(topRow, bottomRow);
-    desktopBento.appendChild(rightWrapper);
+      const topSpansByCount = {
+        1: [''],
+        2: ['col-span-6', 'col-span-6'],
+        3: ['col-span-4', 'col-span-4', 'col-span-4'],
+        4: ['col-span-3', 'col-span-4', 'col-span-2', 'col-span-3'],
+      };
+      const topRow = document.createElement('div');
+      topRow.className = 'grid grid-cols-12 gap-3';
+      const topSpans = topSpansByCount[topItems.length] || topSpansByCount[4];
+
+      topItems.forEach((photo, i) => {
+        const span = topSpans[i] || '';
+        const tile = createTile(photo, 1 + i, `${span} h-full`.trim());
+        if (topItems.length === 1) {
+          tile.style.gridColumn = '1 / -1';
+        }
+        topRow.appendChild(tile);
+      });
+      rightWrapper.appendChild(topRow);
+
+      if (bottomItems.length > 0) {
+        const bottomSpansByCount = {
+          1: [''],
+          2: ['col-span-6', 'col-span-6'],
+          3: ['col-span-3', 'col-span-3', 'col-span-6'],
+        };
+        const bottomRow = document.createElement('div');
+        bottomRow.className = 'grid grid-cols-12 gap-3';
+        const bottomSpans = bottomSpansByCount[bottomItems.length] || bottomSpansByCount[3];
+
+        bottomItems.forEach((photo, i) => {
+          const span = bottomSpans[i] || '';
+          const tile = createTile(photo, 5 + i, `${span} h-full`.trim());
+          if (bottomItems.length === 1) {
+            tile.style.gridColumn = '1 / -1';
+          }
+          bottomRow.appendChild(tile);
+        });
+        rightWrapper.appendChild(bottomRow);
+      }
+
+      desktopBento.appendChild(rightWrapper);
+    }
   }
 
   // Contact Form Validation

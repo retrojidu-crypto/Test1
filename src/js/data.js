@@ -116,7 +116,6 @@ const FALLBACK_GALLERY_PHOTOS = [
     year: '2025',
     exif: '35mm · f/5.6 · 1/1250s · ISO 100',
     story: 'Captured from the bridge wing just before evening watch handoff as squall clouds parted over the swell.',
-    bentoSlot: 'lead',
   },
   {
     id: 'quiet-cosmos',
@@ -128,7 +127,6 @@ const FALLBACK_GALLERY_PHOTOS = [
     year: '2025',
     exif: '85mm · f/2.0 · 1/400s · ISO 200',
     story: 'A quiet study in contrast found near the harbor breakwater after weeks at sea.',
-    bentoSlot: 'top-1',
   },
   {
     id: 'merchant-crossing',
@@ -140,7 +138,6 @@ const FALLBACK_GALLERY_PHOTOS = [
     year: '2024',
     exif: '50mm · f/8.0 · 1/800s · ISO 160',
     story: 'Passing sister vessel cutting steadily through flat gray swells along the Singapore shipping lane.',
-    bentoSlot: 'top-2',
   },
   {
     id: 'vertical-cadence',
@@ -152,7 +149,6 @@ const FALLBACK_GALLERY_PHOTOS = [
     year: '2024',
     exif: '24mm · f/9.0 · 1/500s · ISO 100',
     story: 'Shore leave geometry — steel, glass, and storm clouds converging skyward.',
-    bentoSlot: 'top-3',
   },
   {
     id: 'edge-of-tide',
@@ -164,7 +160,6 @@ const FALLBACK_GALLERY_PHOTOS = [
     year: '2025',
     exif: '35mm · f/4.0 · 1/1000s · ISO 100',
     story: 'Where wet sand turns to mirror and the distant horizon dissolves into morning sea mist.',
-    bentoSlot: 'top-4',
   },
   {
     id: 'before-the-squall',
@@ -176,7 +171,6 @@ const FALLBACK_GALLERY_PHOTOS = [
     year: '2024',
     exif: '28mm · f/5.6 · 1/640s · ISO 400',
     story: 'Low barometric pressure and shafts of sunlight tearing through storm fronts along the coast.',
-    bentoSlot: 'bottom-1',
   },
   {
     id: 'gulls-in-formation',
@@ -188,7 +182,6 @@ const FALLBACK_GALLERY_PHOTOS = [
     year: '2025',
     exif: '135mm · f/4.0 · 1/2000s · ISO 200',
     story: 'Harbor gulls escorting the vessel three nautical miles offshore at daybreak.',
-    bentoSlot: 'bottom-2',
   },
   {
     id: 'concrete-causeway',
@@ -200,7 +193,6 @@ const FALLBACK_GALLERY_PHOTOS = [
     year: '2024',
     exif: '35mm · f/11 · 1/125s · ISO 100',
     story: 'Rhythmic concrete pilings reflected in stillness before morning harbor traffic begins.',
-    bentoSlot: 'bottom-3',
   },
 ];
 
