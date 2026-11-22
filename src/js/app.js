@@ -867,7 +867,8 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
   let onMobileStripScroll = null;
 
   if (mobileTrack) {
-    GALLERY_PHOTOS.forEach((photo, idx) => {
+    const mobilePhotos = GALLERY_PHOTOS.slice(0, 8);
+    mobilePhotos.forEach((photo, idx) => {
       const tile = createTile(
         photo,
         idx,
@@ -891,6 +892,24 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
         mobileDots.appendChild(dot);
       }
     });
+
+    if (mobilePhotos.length > 0) {
+      const moreLink = document.createElement('a');
+      moreLink.href = './gallery.html';
+      moreLink.setAttribute('data-spa-link', 'gallery');
+      moreLink.setAttribute('aria-label', 'Open full gallery page');
+      moreLink.className =
+        'group snap-start shrink-0 w-[42vw] min-w-[148px] max-w-[200px] aspect-[4/3] rounded-xl border border-white/15 bg-[#111111] text-neutral-200 hover:bg-white hover:text-neutral-950 transition-colors flex flex-col items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#080808]';
+      moreLink.innerHTML = `
+        <span class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-white/20 transition-colors">
+          <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6" />
+          </svg>
+        </span>
+        <span class="text-xs font-medium tracking-wide">Explore Gallery</span>
+      `;
+      mobileTrack.appendChild(moreLink);
+    }
 
     const syncMobileGalleryIndicators = () => {
       const maxScroll = mobileTrack.scrollWidth - mobileTrack.clientWidth;
@@ -1099,6 +1118,7 @@ function mountRoute(route, { pushHistory = false, scrollTop = true, isInitial = 
   }
 
   currentActiveRoute = targetRoute;
+  document.body.setAttribute('data-route', targetRoute);
   const meta = ROUTE_META[targetRoute];
   document.title = meta.title;
 
@@ -1147,6 +1167,29 @@ function mountRoute(route, { pushHistory = false, scrollTop = true, isInitial = 
 async function bootApp() {
   initLightbox();
 
+  document.addEventListener('click', async (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+      return;
+    }
+
+    const link = e.target instanceof Element ? e.target.closest('a[data-spa-link]') : null;
+    if (!link) return;
+
+    const targetRoute = link.getAttribute('data-spa-link');
+    if (!targetRoute || !ROUTE_META[targetRoute]) return;
+
+    e.preventDefault();
+    await loadPortfolioData();
+    mountRoute(targetRoute, { pushHistory: true, scrollTop: true, isInitial: false });
+    document.getElementById('main-content')?.focus({ preventScroll: true });
+  });
+
+  window.addEventListener('popstate', async (e) => {
+    const nextRoute = e.state?.route || resolveRouteFromLocation();
+    await loadPortfolioData();
+    mountRoute(nextRoute, { pushHistory: false, scrollTop: true, isInitial: false });
+  });
+
   await loadPortfolioData();
 
   const initialRoute = resolveRouteFromLocation();
@@ -1156,27 +1199,6 @@ async function bootApp() {
     window.location.pathname + window.location.search + window.location.hash
   );
   mountRoute(initialRoute, { pushHistory: false, scrollTop: false, isInitial: true });
-
-  document.addEventListener('click', (e) => {
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
-      return;
-    }
-
-    const link = e.target.closest('a[data-spa-link]');
-    if (!link) return;
-
-    const targetRoute = link.getAttribute('data-spa-link');
-    if (!targetRoute || !ROUTE_META[targetRoute]) return;
-
-    e.preventDefault();
-    mountRoute(targetRoute, { pushHistory: true, scrollTop: true, isInitial: false });
-    document.getElementById('main-content')?.focus({ preventScroll: true });
-  });
-
-  window.addEventListener('popstate', (e) => {
-    const nextRoute = e.state?.route || resolveRouteFromLocation();
-    mountRoute(nextRoute, { pushHistory: false, scrollTop: true, isInitial: false });
-  });
 }
 
 if (document.readyState === 'loading') {
