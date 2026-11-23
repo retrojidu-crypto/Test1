@@ -25,10 +25,35 @@ function copyStaticAssetsPlugin() {
   };
 }
 
+function cleanUrlsDevPlugin() {
+  const routeRewrites = {
+    '/quote': '/quote.html',
+    '/quotes': '/quote.html',
+    '/gallery': '/gallery.html',
+    '/journal': '/journal.html',
+    '/blog': '/journal.html',
+  };
+  return {
+    name: 'clean-urls-dev',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        if (req.url) {
+          const [pathname, search] = req.url.split('?');
+          const normalized = pathname.replace(/\/+$/, '') || '/';
+          if (routeRewrites[normalized]) {
+            req.url = search ? `${routeRewrites[normalized]}?${search}` : routeRewrites[normalized];
+          }
+        }
+        next();
+      });
+    },
+  };
+}
+
 export default defineConfig(() => {
   return {
     base: './',
-    plugins: [tailwindcss(), copyStaticAssetsPlugin()],
+    plugins: [tailwindcss(), cleanUrlsDevPlugin(), copyStaticAssetsPlugin()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
@@ -38,9 +63,9 @@ export default defineConfig(() => {
       rollupOptions: {
         input: {
           main: path.resolve(__dirname, 'index.html'),
-          quotes: path.resolve(__dirname, 'quotes.html'),
+          quote: path.resolve(__dirname, 'quote.html'),
           gallery: path.resolve(__dirname, 'gallery.html'),
-          blog: path.resolve(__dirname, 'blog.html'),
+          journal: path.resolve(__dirname, 'journal.html'),
         },
       },
     },

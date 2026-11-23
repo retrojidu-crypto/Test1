@@ -1,12 +1,29 @@
-import { ALL_QUOTES } from './data.js';
+import { ALL_QUOTES, SITE_CONFIG } from './data.js';
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatQuoteIndex(index, total) {
+  const safeTotal = Math.max(1, total);
+  return `${String(index + 1).padStart(2, '0')} / ${String(safeTotal).padStart(2, '0')}`;
+}
 
 export function renderQuotesView(container) {
+  const themes = ['All', ...new Set(ALL_QUOTES.map((q) => q.theme).filter(Boolean))];
+  const firstQuote = ALL_QUOTES[0];
+
   container.innerHTML = `
     <div class="min-h-screen flex flex-col bg-[#080808] spa-view-active">
       <header class="border-b border-white/8 bg-[#080808]">
         <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-6">
           <a
-            href="index.html"
+            href="./"
             data-spa-link="home"
             class="inline-flex items-center gap-2 min-h-[44px] text-xs sm:text-sm text-neutral-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-md whitespace-nowrap shrink-0"
           >
@@ -40,11 +57,11 @@ export function renderQuotesView(container) {
           >
             <div class="flex flex-wrap items-center justify-between gap-4">
               <p id="spotlight-context" class="text-xs tracking-wide text-neutral-400">
-                ${ALL_QUOTES[0] ? `${ALL_QUOTES[0].theme} &middot; ${ALL_QUOTES[0].context}` : ''}
+                ${firstQuote ? `${escapeHtml(firstQuote.theme)} &middot; ${escapeHtml(firstQuote.context)}` : ''}
               </p>
               <div class="flex items-center gap-3">
                 <span id="spotlight-index" class="text-xs font-medium tracking-widest tabular-nums text-neutral-300">
-                  ${ALL_QUOTES[0]?.indexLabel || '01 / 01'}
+                  ${formatQuoteIndex(0, ALL_QUOTES.length)}
                 </span>
                 <button
                   id="spotlight-toggle"
@@ -65,7 +82,7 @@ export function renderQuotesView(container) {
                 id="spotlight-quote"
                 aria-live="polite"
                 class="quote-stage font-serif text-2xl sm:text-4xl leading-snug text-white whitespace-pre-line min-h-[7rem]"
-              >${ALL_QUOTES[0]?.text || ''}</blockquote>
+              >${escapeHtml(firstQuote?.text || '')}</blockquote>
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
@@ -103,19 +120,19 @@ export function renderQuotesView(container) {
           <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-12 md:py-16">
             <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
               <div role="tablist" aria-label="Filter quotes by theme" class="flex flex-wrap items-center gap-2">
-                ${['All', 'At Sea', 'Photography', 'Horizons', 'Solitude']
+                ${themes
                   .map(
                     (theme, idx) => `
                   <button
                     type="button"
                     role="tab"
                     aria-selected="${idx === 0 ? 'true' : 'false'}"
-                    data-quote-filter="${theme}"
+                    data-quote-filter="${escapeHtml(theme)}"
                     class="min-h-[40px] px-4 py-2 text-xs font-medium rounded-full ${
                       idx === 0 ? 'bg-white text-neutral-950' : 'bg-white/8 text-neutral-300 hover:bg-white/14'
                     } transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                   >
-                    ${theme}
+                    ${escapeHtml(theme)}
                   </button>`
                   )
                   .join('')}
@@ -132,7 +149,7 @@ export function renderQuotesView(container) {
 
       <footer class="border-t border-white/8 bg-[#080808]">
         <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-6 flex items-center justify-center text-center text-xs text-neutral-400">
-          <p>&copy; 2026 Jahidul Islam Jihad. All rights reserved.</p>
+          <p>${escapeHtml(SITE_CONFIG.footerText)}</p>
         </div>
       </footer>
     </div>
@@ -155,6 +172,7 @@ export function renderQuotesView(container) {
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function updateSpotlight(nextIdx) {
+    if (!ALL_QUOTES.length) return;
     current = (nextIdx + ALL_QUOTES.length) % ALL_QUOTES.length;
     const item = ALL_QUOTES[current];
 
@@ -162,7 +180,7 @@ export function renderQuotesView(container) {
       if (!quoteEl || !indexEl) return;
       quoteEl.textContent = item.text;
       if (contextEl) contextEl.textContent = `${item.theme} · ${item.context}`;
-      indexEl.textContent = item.indexLabel;
+      indexEl.textContent = formatQuoteIndex(current, ALL_QUOTES.length);
       if (progressBar) {
         progressBar.style.width = `${((current + 1) / ALL_QUOTES.length) * 100}%`;
       }
@@ -182,7 +200,7 @@ export function renderQuotesView(container) {
 
   function startTimer() {
     if (timerId !== null) window.clearInterval(timerId);
-    if (prefersReducedMotion) return;
+    if (prefersReducedMotion || ALL_QUOTES.length <= 1) return;
     timerId = window.setInterval(() => {
       if (isPlaying && !isHovered) {
         updateSpotlight(current + 1);
@@ -232,12 +250,22 @@ export function renderQuotesView(container) {
     if (!grid) return;
     const items = activeTheme === 'All' ? ALL_QUOTES : ALL_QUOTES.filter((q) => q.theme === activeTheme);
     if (countLabel) {
-      countLabel.textContent = `${String(items.length).padStart(2, '0')} Reflections`;
+      countLabel.textContent = `${String(items.length).padStart(2, '0')} ${items.length === 1 ? 'Reflection' : 'Reflections'}`;
     }
 
     grid.innerHTML = '';
 
+    if (items.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'py-12 text-center text-sm text-neutral-400';
+      empty.style.gridColumn = '1 / -1';
+      empty.textContent = 'No reflections found for this theme yet.';
+      grid.appendChild(empty);
+      return;
+    }
+
     items.forEach((item) => {
+      const globalIdx = ALL_QUOTES.indexOf(item);
       const card = document.createElement('article');
       card.className =
         'flex flex-col justify-between gap-6 p-6 sm:p-8 rounded-2xl bg-[#111111] border border-white/10 transition-colors hover:border-white/20';
@@ -253,7 +281,7 @@ export function renderQuotesView(container) {
 
       const numText = document.createElement('span');
       numText.className = 'tabular-nums tracking-widest';
-      numText.textContent = item.indexLabel;
+      numText.textContent = formatQuoteIndex(globalIdx === -1 ? 0 : globalIdx, ALL_QUOTES.length);
 
       meta.append(themeText, numText);
 

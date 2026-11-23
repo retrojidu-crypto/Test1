@@ -1,4 +1,4 @@
-import { HERO_MEDIA, HOME_QUOTES, GALLERY_PHOTOS, loadPortfolioData } from './data.js';
+import { HERO_MEDIA, HOME_QUOTES, GALLERY_PHOTOS, SITE_CONFIG, loadPortfolioData } from './data.js';
 import { bindImageShimmer, createFallbackTile } from './shimmer.js';
 import { initLightbox, openLightbox } from './lightbox.js';
 import { renderQuotesView } from './quotesView.js';
@@ -7,34 +7,84 @@ import { renderBlogView } from './blogView.js';
 
 const ROUTE_META = {
   home: {
-    path: './index.html',
+    slug: '',
     title: 'Jahidul Islam Jihad — Mariner & Photographer',
     label: 'Home',
   },
-  quotes: {
-    path: './quotes.html',
+  quote: {
+    slug: 'quote',
     title: 'Quotes — Jahidul Islam Jihad',
-    label: 'Quotes',
+    label: 'Quote',
   },
   gallery: {
-    path: './gallery.html',
+    slug: 'gallery',
     title: 'Gallery — Jahidul Islam Jihad',
     label: 'Gallery',
   },
-  blog: {
-    path: './blog.html',
-    title: 'Sea Journal & Blog — Jahidul Islam Jihad',
-    label: 'Sea Journal',
+  journal: {
+    slug: 'journal',
+    title: 'Sea Journal & Essays — Jahidul Islam Jihad',
+    label: 'Journal',
   },
 };
 
+function getAppBasePath() {
+  const p = window.location.pathname || '/';
+  const stripped = p.replace(
+    /\/(index\.html|quotes?\.html|quotes?|gallery\.html|gallery|blog\.html|blog|journal\.html|journal)\/?$/i,
+    '/'
+  );
+  return stripped.endsWith('/') ? stripped : `${stripped}/`;
+}
+
+function getRouteUrl(route) {
+  const meta = ROUTE_META[route] || ROUTE_META.home;
+  return `${getAppBasePath()}${meta.slug}`;
+}
+
 function resolveRouteFromLocation() {
-  const path = window.location.pathname.toLowerCase();
-  if (path.endsWith('/quotes.html') || path.endsWith('/quotes')) return 'quotes';
-  if (path.endsWith('/gallery.html') || path.endsWith('/gallery')) return 'gallery';
-  if (path.endsWith('/blog.html') || path.endsWith('/blog')) return 'blog';
-  if (path.endsWith('/index.html')) return 'home';
-  return document.body.getAttribute('data-route') || 'home';
+  const path = window.location.pathname.toLowerCase().replace(/\/+$/, '');
+  if (
+    path.endsWith('/quote') ||
+    path.endsWith('/quote.html') ||
+    path.endsWith('/quotes') ||
+    path.endsWith('/quotes.html')
+  ) {
+    return 'quote';
+  }
+  if (path.endsWith('/gallery') || path.endsWith('/gallery.html')) {
+    return 'gallery';
+  }
+  if (
+    path.endsWith('/journal') ||
+    path.endsWith('/journal.html') ||
+    path.endsWith('/blog') ||
+    path.endsWith('/blog.html')
+  ) {
+    return 'journal';
+  }
+  if (path.endsWith('/index.html')) {
+    return 'home';
+  }
+
+  const bodyRoute = document.body.getAttribute('data-route');
+  if (bodyRoute === 'quotes') return 'quote';
+  if (bodyRoute === 'blog') return 'journal';
+  return ROUTE_META[bodyRoute] ? bodyRoute : 'home';
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatQuoteIndex(index, total) {
+  const safeTotal = Math.max(1, total);
+  return `${String(index + 1).padStart(2, '0')} / ${String(safeTotal).padStart(2, '0')}`;
 }
 
 function waitForImagesAndMinTime(
@@ -289,7 +339,66 @@ function renderQuoteSignature(signatureId) {
   }
 }
 
+function renderSocialButtons(socials = {}) {
+  const items = [
+    {
+      key: 'youtube',
+      label: 'Visit Jahidul Islam Jihad on YouTube',
+      svg: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814ZM9.545 15.568V8.432L15.818 12l-6.273 3.568Z" /></svg>`,
+    },
+    {
+      key: 'instagram',
+      label: 'Visit Jahidul Islam Jihad on Instagram',
+      svg: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>`,
+    },
+    {
+      key: 'linkedin',
+      label: 'Visit Jahidul Islam Jihad on LinkedIn',
+      svg: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z" /></svg>`,
+    },
+    {
+      key: 'github',
+      label: 'Visit Jahidul Islam Jihad on GitHub',
+      svg: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" /></svg>`,
+    },
+    {
+      key: 'x',
+      label: 'Visit Jahidul Islam Jihad on X',
+      svg: `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>`,
+    },
+  ];
+
+  return items
+    .filter(({ key }) => typeof socials[key] === 'string' && socials[key].trim().length > 0)
+    .map(
+      ({ key, label, svg }) => `
+        <a
+          href="${escapeHtml(socials[key].trim())}"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="${escapeHtml(label)}"
+          class="social-icon-btn inline-flex items-center justify-center w-11 h-11 rounded-lg bg-white/5 border border-white/12 text-neutral-300 hover:-translate-y-1 hover:bg-white hover:text-neutral-950 hover:border-white hover:shadow-[0_6px_20px_rgba(255,255,255,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
+          ${svg}
+        </a>
+      `
+    )
+    .join('');
+}
+
 function renderHomeView(container, { waitPreloader = false } = {}) {
+  const hero = SITE_CONFIG.hero;
+  const bio = SITE_CONFIG.bio;
+  const explore = SITE_CONFIG.explore;
+  const connect = SITE_CONFIG.connect;
+  const visibleMetrics =
+    SITE_CONFIG.showMetrics !== false && Array.isArray(SITE_CONFIG.metrics)
+      ? SITE_CONFIG.metrics
+      : [];
+  const hasMetrics = visibleMetrics.length > 0;
+  const roleLinesHtml = (hero.roleLines || []).map((line) => escapeHtml(line)).join('<br />');
+  const firstQuote = HOME_QUOTES[0];
+
   container.innerHTML = `
     <div class="min-h-screen flex flex-col bg-[#080808] spa-view-active">
       <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
@@ -305,8 +414,8 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
               <!-- User Portrait in Header Background (NO shimmer) -->
               <img
                 id="hero-portrait"
-                src="${HERO_MEDIA.portrait}"
-                alt="${HERO_MEDIA.alt}"
+                src="${escapeHtml(hero.portrait || HERO_MEDIA.portrait)}"
+                alt="${escapeHtml(hero.portraitAlt || HERO_MEDIA.alt)}"
                 referrerPolicy="no-referrer"
                 class="w-full h-full object-cover object-[50%_14%] md:object-[58%_16%] grayscale contrast-115 opacity-85"
               />
@@ -326,27 +435,25 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
               <div class="md:col-span-5 flex flex-col justify-between md:min-h-[420px] lg:min-h-[460px]">
                 <div class="space-y-5">
                   <p class="text-[11px] font-medium uppercase tracking-[0.28em] text-neutral-400">
-                    Hello, I&apos;m
+                    ${escapeHtml(hero.greeting)}
                   </p>
 
                   <h1 class="font-serif font-normal text-[40px] sm:text-[48px] lg:text-[60px] leading-[1.03] tracking-tight text-white">
-                    Jahidul Islam
+                    ${escapeHtml(hero.firstName)}
                     <span class="block italic font-normal text-[36px] sm:text-[44px] lg:text-[56px] text-neutral-100 mt-1">
-                      Jihad
+                      ${escapeHtml(hero.lastName)}
                     </span>
                   </h1>
 
                   <div class="flex items-start gap-4 pt-1">
                     <span aria-hidden="true" class="w-8 h-px bg-white/35 mt-3 shrink-0"></span>
                     <p class="text-sm sm:text-base leading-relaxed text-neutral-300">
-                      A Mariner by Profession,
-                      <br />
-                      A Photographer by Passion.
+                      ${roleLinesHtml}
                     </p>
                   </div>
 
                   <p class="font-serif italic text-sm text-neutral-400 pt-1">
-                    &ldquo;Sailing through life, capturing its beauty...&rdquo;
+                    &ldquo;${escapeHtml(hero.tagline)}&rdquo;
                   </p>
                 </div>
 
@@ -389,7 +496,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
                     id="quote-text"
                     aria-live="polite"
                     class="quote-stage font-serif text-xl sm:text-2xl leading-snug text-neutral-100 whitespace-pre-line min-h-[5.5rem]"
-                  >${HOME_QUOTES[0]?.text || ''}</blockquote>
+                  >${escapeHtml(firstQuote?.text || '')}</blockquote>
                 </div>
 
                 <div class="mt-5 pl-8 flex items-center justify-between gap-4">
@@ -409,7 +516,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
                       id="quote-index"
                       class="text-xs font-medium tracking-widest tabular-nums text-neutral-400 px-1"
                     >
-                      ${HOME_QUOTES[0]?.indexLabel || '01 / 01'}
+                      ${formatQuoteIndex(0, HOME_QUOTES.length)}
                     </span>
 
                     <button
@@ -425,75 +532,66 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
                   </div>
 
                   <div id="quote-signature" class="quote-stage shrink-0">
-                    ${renderQuoteSignature(HOME_QUOTES[0]?.signatureId)}
+                    ${renderQuoteSignature(firstQuote?.signatureId)}
                   </div>
                 </div>
               </div>
 
               <!-- Column 2: Short Bio -->
-              <div class="lg:col-span-5 lg:px-10 lg:border-l lg:border-white/10">
+              <div class="${hasMetrics ? 'lg:col-span-5' : 'lg:col-span-8'} lg:px-10 lg:border-l lg:border-white/10">
                 <p class="text-sm sm:text-[15px] leading-[1.75] text-neutral-400 max-w-prose">
-                  I&apos;m a <strong class="font-semibold text-white">sailor at heart</strong>, a
-                  photographer by passion, and a lifelong learner. Through my lens and words, I try to
-                  find beauty in the ordinary, peace in the chaos, and meaning in every moment.
+                  ${escapeHtml(bio.lead)}${bio.highlight ? `<strong class="font-semibold text-white">${escapeHtml(bio.highlight)}</strong>` : ''}${escapeHtml(bio.rest)}
                 </p>
               </div>
 
-              <!-- Column 3: Maritime & Photography Metrics -->
+              ${
+                hasMetrics
+                  ? `<!-- Column 3: Maritime & Photography Metrics -->
               <div class="lg:col-span-3 lg:pl-10 lg:border-l lg:border-white/10 w-full">
                 <dl class="grid grid-cols-3 gap-4 sm:gap-6 text-center lg:text-left">
+                  ${visibleMetrics
+                    .map(
+                      (metric) => `
                   <div class="flex flex-col items-center lg:items-start">
                     <dt class="order-2 mt-1.5 text-[11px] sm:text-xs leading-snug text-neutral-400">
-                      Countries<br />Visited
+                      ${escapeHtml(metric.label).replace(/\n/g, '<br />')}
                     </dt>
                     <dd class="order-1 font-serif text-2xl sm:text-3xl font-normal tracking-tight tabular-nums text-white">
-                      08+
+                      ${escapeHtml(metric.value)}
                     </dd>
-                  </div>
-                  <div class="flex flex-col items-center lg:items-start">
-                    <dt class="order-2 mt-1.5 text-[11px] sm:text-xs leading-snug text-neutral-400">
-                      Moments<br />Captured
-                    </dt>
-                    <dd class="order-1 font-serif text-2xl sm:text-3xl font-normal tracking-tight tabular-nums text-white">
-                      1K+
-                    </dd>
-                  </div>
-                  <div class="flex flex-col items-center lg:items-start">
-                    <dt class="order-2 mt-1.5 text-[11px] sm:text-xs leading-snug text-neutral-400">
-                      Stories<br />To Tell
-                    </dt>
-                    <dd class="order-1 font-serif text-2xl sm:text-3xl font-normal tracking-tight tabular-nums text-white">
-                      &infin;
-                    </dd>
-                  </div>
+                  </div>`
+                    )
+                    .join('')}
                 </dl>
-              </div>
+              </div>`
+                  : ''
+              }
             </div>
 
             <!-- Dedicated Eye-Catching Editorial Action Strip -->
             <div class="mt-10 pt-8 border-t border-white/8 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
               <p class="text-xs sm:text-sm text-neutral-400">
-                Explore collected reflections and stories written between watches at sea.
+                ${escapeHtml(explore.description)}
               </p>
 
               <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
                 <a
-                  href="./quotes.html"
-                  data-spa-link="quotes"
+                  href="./quote"
+                  data-spa-link="quote"
                   class="inline-flex items-center justify-center gap-2.5 min-h-[46px] px-6 py-2.5 rounded-full border border-white/25 bg-white/[0.04] text-xs sm:text-sm font-medium tracking-wide text-white hover:bg-white hover:text-neutral-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white whitespace-nowrap shrink-0"
                 >
-                  <span>All Quotes</span>
+                  <span>${escapeHtml(explore.quoteButton)}</span>
                   <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6" />
                   </svg>
                 </a>
 
                 <a
-                  href="./blog.html"
-                  data-spa-link="blog"
+                  href="./journal"
+                  data-spa-link="journal"
                   class="inline-flex items-center justify-center gap-2.5 min-h-[46px] px-6 py-2.5 rounded-full bg-white text-neutral-950 text-xs sm:text-sm font-medium tracking-wide hover:bg-neutral-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#080808] whitespace-nowrap shrink-0"
                 >
-                  <span>Read Sea Journal &amp; Essays</span>
+                  <span>${escapeHtml(explore.journalButton)}</span>
                   <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6" />
                   </svg>
@@ -522,7 +620,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
               </div>
 
               <a
-                href="./gallery.html"
+                href="./gallery"
                 data-spa-link="gallery"
                 class="inline-flex items-center gap-2 min-h-[44px] px-2 text-xs sm:text-sm font-medium tracking-wide text-neutral-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-md whitespace-nowrap shrink-0"
               >
@@ -568,71 +666,15 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
                 id="connect-heading"
                 class="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-white"
               >
-                Let&apos;s Connect
+                ${escapeHtml(connect.heading)}
               </h2>
 
               <p class="text-sm sm:text-[15px] leading-relaxed text-neutral-400">
-                Have a thought? Let&apos;s talk.
+                ${escapeHtml(connect.subtitle)}
               </p>
 
               <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
-                <a
-                  href="https://youtube.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Visit Jahidul Islam Jihad on YouTube"
-                  class="social-icon-btn inline-flex items-center justify-center w-11 h-11 rounded-lg bg-white/5 border border-white/12 text-neutral-300 hover:-translate-y-1 hover:bg-white hover:text-neutral-950 hover:border-white hover:shadow-[0_6px_20px_rgba(255,255,255,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                >
-                  <svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true">
-                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814ZM9.545 15.568V8.432L15.818 12l-6.273 3.568Z" />
-                  </svg>
-                </a>
-                <a
-                  href="https://instagram.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Visit Jahidul Islam Jihad on Instagram"
-                  class="social-icon-btn inline-flex items-center justify-center w-11 h-11 rounded-lg bg-white/5 border border-white/12 text-neutral-300 hover:-translate-y-1 hover:bg-white hover:text-neutral-950 hover:border-white hover:shadow-[0_6px_20px_rgba(255,255,255,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                >
-                  <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                    <rect x="2" y="2" width="20" height="20" rx="5" />
-                    <circle cx="12" cy="12" r="4" />
-                    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-                  </svg>
-                </a>
-                <a
-                  href="https://linkedin.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Visit Jahidul Islam Jihad on LinkedIn"
-                  class="social-icon-btn inline-flex items-center justify-center w-11 h-11 rounded-lg bg-white/5 border border-white/12 text-neutral-300 hover:-translate-y-1 hover:bg-white hover:text-neutral-950 hover:border-white hover:shadow-[0_6px_20px_rgba(255,255,255,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                >
-                  <svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true">
-                    <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z" />
-                  </svg>
-                </a>
-                <a
-                  href="https://github.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Visit Jahidul Islam Jihad on GitHub"
-                  class="social-icon-btn inline-flex items-center justify-center w-11 h-11 rounded-lg bg-white/5 border border-white/12 text-neutral-300 hover:-translate-y-1 hover:bg-white hover:text-neutral-950 hover:border-white hover:shadow-[0_6px_20px_rgba(255,255,255,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                >
-                  <svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true">
-                    <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
-                  </svg>
-                </a>
-                <a
-                  href="https://x.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Visit Jahidul Islam Jihad on X"
-                  class="social-icon-btn inline-flex items-center justify-center w-11 h-11 rounded-lg bg-white/5 border border-white/12 text-neutral-300 hover:-translate-y-1 hover:bg-white hover:text-neutral-950 hover:border-white hover:shadow-[0_6px_20px_rgba(255,255,255,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                >
-                  <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="currentColor" aria-hidden="true">
-                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                  </svg>
-                </a>
+                ${renderSocialButtons(connect.socials)}
               </div>
             </div>
 
@@ -729,7 +771,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
           </div>
 
           <div class="mt-14 pt-6 border-t border-white/8 flex items-center justify-center text-center text-xs text-neutral-400">
-            <p>&copy; 2026 Jahidul Islam Jihad. All rights reserved.</p>
+            <p>${escapeHtml(SITE_CONFIG.footerText)}</p>
           </div>
         </div>
       </footer>
@@ -762,13 +804,14 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function renderQuote(nextIdx) {
+    if (!HOME_QUOTES.length) return;
     currentIndex = (nextIdx + HOME_QUOTES.length) % HOME_QUOTES.length;
     const item = HOME_QUOTES[currentIndex];
     if (!quoteEl || !indexEl) return;
 
     if (prefersReducedMotion) {
       quoteEl.textContent = item.text;
-      indexEl.textContent = item.indexLabel;
+      indexEl.textContent = formatQuoteIndex(currentIndex, HOME_QUOTES.length);
       if (signatureEl) signatureEl.innerHTML = renderQuoteSignature(item.signatureId);
       return;
     }
@@ -777,7 +820,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
     signatureEl?.classList.add('is-fading');
     window.setTimeout(() => {
       quoteEl.textContent = item.text;
-      indexEl.textContent = item.indexLabel;
+      indexEl.textContent = formatQuoteIndex(currentIndex, HOME_QUOTES.length);
       if (signatureEl) signatureEl.innerHTML = renderQuoteSignature(item.signatureId);
       quoteEl.classList.remove('is-fading');
       signatureEl?.classList.remove('is-fading');
@@ -786,7 +829,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
 
   function startAutoScroll() {
     if (timerId !== null) window.clearInterval(timerId);
-    if (prefersReducedMotion) return;
+    if (prefersReducedMotion || HOME_QUOTES.length <= 1) return;
     timerId = window.setInterval(() => {
       if (!isPaused) renderQuote(currentIndex + 1);
     }, 4500);
@@ -895,7 +938,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
 
     if (mobilePhotos.length > 0) {
       const moreLink = document.createElement('a');
-      moreLink.href = './gallery.html';
+      moreLink.href = './gallery';
       moreLink.setAttribute('data-spa-link', 'gallery');
       moreLink.setAttribute('aria-label', 'Open full gallery page');
       moreLink.className =
@@ -909,6 +952,11 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
         <span class="text-xs font-medium tracking-wide">Explore Gallery</span>
       `;
       mobileTrack.appendChild(moreLink);
+    } else {
+      const emptyMobile = document.createElement('p');
+      emptyMobile.className = 'py-12 text-sm text-neutral-400';
+      emptyMobile.textContent = 'No photographs available yet.';
+      mobileTrack.appendChild(emptyMobile);
     }
 
     const syncMobileGalleryIndicators = () => {
@@ -1123,14 +1171,14 @@ function mountRoute(route, { pushHistory = false, scrollTop = true, isInitial = 
   document.title = meta.title;
 
   if (pushHistory) {
-    window.history.pushState({ route: targetRoute }, '', meta.path);
+    window.history.pushState({ route: targetRoute }, '', getRouteUrl(targetRoute));
   }
 
-  if (targetRoute === 'quotes') {
+  if (targetRoute === 'quote') {
     currentCleanup = renderQuotesView(root) || null;
   } else if (targetRoute === 'gallery') {
     currentCleanup = renderGalleryView(root) || null;
-  } else if (targetRoute === 'blog') {
+  } else if (targetRoute === 'journal') {
     currentCleanup = renderBlogView(root) || null;
   } else {
     currentCleanup = renderHomeView(root, { waitPreloader: isInitial }) || null;
@@ -1193,11 +1241,9 @@ async function bootApp() {
   await loadPortfolioData();
 
   const initialRoute = resolveRouteFromLocation();
-  window.history.replaceState(
-    { route: initialRoute },
-    '',
-    window.location.pathname + window.location.search + window.location.hash
-  );
+  const cleanInitialUrl =
+    getRouteUrl(initialRoute) + window.location.search + window.location.hash;
+  window.history.replaceState({ route: initialRoute }, '', cleanInitialUrl);
   mountRoute(initialRoute, { pushHistory: false, scrollTop: false, isInitial: true });
 }
 

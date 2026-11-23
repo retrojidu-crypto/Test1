@@ -1,13 +1,24 @@
-import { INITIAL_BLOG_POSTS } from './data.js';
+import { INITIAL_BLOG_POSTS, SITE_CONFIG } from './data.js';
 import { bindImageShimmer, createFallbackTile } from './shimmer.js';
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function renderBlogView(container) {
+  const categories = ['All', ...new Set(INITIAL_BLOG_POSTS.map((p) => p.category).filter(Boolean))];
+
   container.innerHTML = `
     <div class="min-h-screen flex flex-col bg-[#080808] spa-view-active">
       <header class="border-b border-white/8 bg-[#080808]">
         <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-6">
           <a
-            href="./index.html"
+            href="./"
             data-spa-link="home"
             class="inline-flex items-center gap-2 min-h-[44px] text-xs sm:text-sm text-neutral-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-md whitespace-nowrap shrink-0"
           >
@@ -38,25 +49,25 @@ export function renderBlogView(container) {
           <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-12 md:py-16">
             <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
               <div role="tablist" aria-label="Filter journal entries" class="flex flex-wrap items-center gap-2">
-                ${['All', 'Voyage Logs', 'Photography', 'Reflections']
+                ${categories
                   .map(
                     (cat, idx) => `
                   <button
                     type="button"
                     role="tab"
                     aria-selected="${idx === 0 ? 'true' : 'false'}"
-                    data-blog-filter="${cat}"
+                    data-blog-filter="${escapeHtml(cat)}"
                     class="min-h-[40px] px-4 py-2 text-xs font-medium rounded-full ${
                       idx === 0 ? 'bg-white text-neutral-950' : 'bg-white/8 text-neutral-300 hover:bg-white/14'
                     } transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                   >
-                    ${cat}
+                    ${escapeHtml(cat)}
                   </button>`
                   )
                   .join('')}
               </div>
 
-              <p id="blog-count" class="text-xs tabular-nums text-neutral-400">03 Essays</p>
+              <p id="blog-count" class="text-xs tabular-nums text-neutral-400">${String(INITIAL_BLOG_POSTS.length).padStart(2, '0')} ${INITIAL_BLOG_POSTS.length === 1 ? 'Essay' : 'Essays'}</p>
             </div>
 
             <h2 id="blog-feed-heading" class="sr-only">Journal Posts</h2>
@@ -67,7 +78,7 @@ export function renderBlogView(container) {
 
       <footer class="border-t border-white/8 bg-[#080808]">
         <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-6 flex items-center justify-center text-center text-xs text-neutral-400">
-          <p>&copy; 2026 Jahidul Islam Jihad. All rights reserved.</p>
+          <p>${escapeHtml(SITE_CONFIG.footerText)}</p>
         </div>
       </footer>
 
@@ -321,7 +332,7 @@ export function renderBlogView(container) {
       });
     }
 
-    const shareUrl = new URL(`./blog.html#${post.id}`, window.location.href).href;
+    const shareUrl = new URL(`./journal#${post.id}`, window.location.href).href;
     const encodedUrl = encodeURIComponent(shareUrl);
     const encodedText = encodeURIComponent(`${post.title} — Jahidul Islam Jihad`);
 
@@ -382,7 +393,7 @@ export function renderBlogView(container) {
 
   readerShare?.addEventListener('click', async () => {
     if (!activePost) return;
-    const shareUrl = new URL(`./blog.html#${activePost.id}`, window.location.href).href;
+    const shareUrl = new URL(`./journal#${activePost.id}`, window.location.href).href;
     try {
       await navigator.clipboard.writeText(shareUrl);
       showShareFeedback('Link copied', true);
@@ -393,7 +404,7 @@ export function renderBlogView(container) {
 
   shareNative?.addEventListener('click', async () => {
     if (!activePost) return;
-    const shareUrl = new URL(`./blog.html#${activePost.id}`, window.location.href).href;
+    const shareUrl = new URL(`./journal#${activePost.id}`, window.location.href).href;
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({
@@ -434,6 +445,15 @@ export function renderBlogView(container) {
 
     grid.innerHTML = '';
 
+    if (filtered.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'py-12 text-center text-sm text-neutral-400';
+      empty.style.gridColumn = '1 / -1';
+      empty.textContent = 'No journal essays in this category yet.';
+      grid.appendChild(empty);
+      return;
+    }
+
     filtered.forEach((post) => {
       const card = document.createElement('article');
       card.className =
@@ -447,7 +467,7 @@ export function renderBlogView(container) {
 
       const img = document.createElement('img');
       img.alt = post.coverAlt;
-      img.loading = 'eager';
+      img.loading = 'lazy';
       img.decoding = 'async';
       img.referrerPolicy = 'no-referrer';
       img.className = 'w-full h-full object-cover grayscale contrast-110 hover:scale-[1.03]';

@@ -1,14 +1,25 @@
-import { GALLERY_PHOTOS } from './data.js';
+import { GALLERY_PHOTOS, SITE_CONFIG } from './data.js';
 import { bindImageShimmer, createFallbackTile } from './shimmer.js';
 import { openLightbox } from './lightbox.js';
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function renderGalleryView(container) {
+  const categories = ['All', ...new Set(GALLERY_PHOTOS.map((p) => p.category).filter(Boolean))];
+
   container.innerHTML = `
     <div class="min-h-screen flex flex-col bg-[#080808] spa-view-active">
       <header class="border-b border-white/8 bg-[#080808]">
         <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-6">
           <a
-            href="index.html"
+            href="./"
             data-spa-link="home"
             class="inline-flex items-center gap-2 min-h-[44px] text-xs sm:text-sm text-neutral-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-md whitespace-nowrap shrink-0"
           >
@@ -39,25 +50,25 @@ export function renderGalleryView(container) {
           <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-12 md:py-16">
             <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
               <div role="tablist" aria-label="Filter photographs by category" class="flex flex-wrap items-center gap-2">
-                ${['All', 'Seascapes', 'Voyages', 'Architecture', 'Solitude']
+                ${categories
                   .map(
                     (cat, idx) => `
                   <button
                     type="button"
                     role="tab"
                     aria-selected="${idx === 0 ? 'true' : 'false'}"
-                    data-gallery-filter="${cat}"
+                    data-gallery-filter="${escapeHtml(cat)}"
                     class="min-h-[40px] px-4 py-2 text-xs font-medium rounded-full ${
                       idx === 0 ? 'bg-white text-neutral-950' : 'bg-white/8 text-neutral-300 hover:bg-white/14'
                     } transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                   >
-                    ${cat}
+                    ${escapeHtml(cat)}
                   </button>`
                   )
                   .join('')}
               </div>
 
-              <p id="archive-count" class="text-xs tabular-nums text-neutral-400">08 Frames</p>
+              <p id="archive-count" class="text-xs tabular-nums text-neutral-400">${String(GALLERY_PHOTOS.length).padStart(2, '0')} Frames</p>
             </div>
 
             <h2 id="archive-heading" class="sr-only">Photography Collection</h2>
@@ -68,7 +79,7 @@ export function renderGalleryView(container) {
 
       <footer class="border-t border-white/8 bg-[#080808]">
         <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-6 flex items-center justify-center text-center text-xs text-neutral-400">
-          <p>&copy; 2026 Jahidul Islam Jihad. All rights reserved.</p>
+          <p>${escapeHtml(SITE_CONFIG.footerText)}</p>
         </div>
       </footer>
     </div>
@@ -88,10 +99,19 @@ export function renderGalleryView(container) {
         : GALLERY_PHOTOS.filter((p) => p.category === activeCategory);
 
     if (countEl) {
-      countEl.textContent = `${String(filteredPhotos.length).padStart(2, '0')} Frames`;
+      countEl.textContent = `${String(filteredPhotos.length).padStart(2, '0')} ${filteredPhotos.length === 1 ? 'Frame' : 'Frames'}`;
     }
 
     grid.innerHTML = '';
+
+    if (filteredPhotos.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'py-12 text-center text-sm text-neutral-400';
+      empty.style.gridColumn = '1 / -1';
+      empty.textContent = 'No photographs found in this category yet.';
+      grid.appendChild(empty);
+      return;
+    }
 
     filteredPhotos.forEach((photo, idx) => {
       const card = document.createElement('article');
@@ -105,7 +125,7 @@ export function renderGalleryView(container) {
 
       const img = document.createElement('img');
       img.alt = photo.alt;
-      img.loading = 'eager';
+      img.loading = 'lazy';
       img.decoding = 'async';
       img.referrerPolicy = 'no-referrer';
       img.className = 'w-full h-full object-cover grayscale contrast-110 group-hover:scale-[1.04]';

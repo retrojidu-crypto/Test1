@@ -1,10 +1,11 @@
 /**
  * External JSON Data Configuration (Cloudflare Pages / Remote Static Hosting)
  *
- * Loads gallery, quotes, and journal data from Cloudflare Pages so content
+ * Loads site, gallery, quotes, and journal data from Cloudflare Pages so content
  * can be updated remotely without redeploying the main site.
  *
  * Endpoints:
+ *   - `${DATA_BASE_URL}/site.json`
  *   - `${DATA_BASE_URL}/gallery.json`
  *   - `${DATA_BASE_URL}/quotes.json`
  *   - `${DATA_BASE_URL}/journal.json`
@@ -17,20 +18,55 @@ const ENV_BASE_URL =
 export const DATA_BASE_URL = (ENV_BASE_URL || 'https://cld-nz3.pages.dev').replace(/\/+$/, '');
 
 export const DATA_ENDPOINTS = {
+  site: `${DATA_BASE_URL}/site.json`,
   gallery: `${DATA_BASE_URL}/gallery.json`,
   quotes: `${DATA_BASE_URL}/quotes.json`,
   journal: `${DATA_BASE_URL}/journal.json`,
 };
 
-export const HERO_MEDIA = {
-  portrait: 'https://i.ibb.co.com/HTzQfRQy/Picsart-26-11-14-22-21-08-763.jpg',
-  alt: 'Picsart 26 11 14 22 21 08 763',
+const FALLBACK_SITE_CONFIG = {
+  hero: {
+    greeting: "Hello, I'm",
+    firstName: 'Jahidul Islam',
+    lastName: 'Jihad',
+    roleLines: ['A Mariner by Profession,', 'A Photographer by Passion.'],
+    tagline: 'Sailing through life, capturing its beauty...',
+    portrait: 'https://i.ibb.co.com/HTzQfRQy/Picsart-26-11-14-22-21-08-763.jpg',
+    portraitAlt: 'Jahidul Islam Jihad — Monochrome Portrait',
+  },
+  bio: {
+    lead: "I'm a ",
+    highlight: 'sailor at heart',
+    rest: ', a photographer by passion, and a lifelong learner. Through my lens and words, I try to find beauty in the ordinary, peace in the chaos, and meaning in every moment.',
+  },
+  showMetrics: true,
+  metrics: [
+    { value: '08+', label: 'Countries\nVisited' },
+    { value: '1K+', label: 'Moments\nCaptured' },
+    { value: '∞', label: 'Stories\nTo Tell' },
+  ],
+  explore: {
+    description: 'Explore collected reflections and stories written between watches at sea.',
+    quoteButton: 'All Quotes',
+    journalButton: 'Read Sea Journal & Essays',
+  },
+  connect: {
+    heading: "Let's Connect",
+    subtitle: "Have a thought? Let's talk.",
+    socials: {
+      youtube: 'https://youtube.com',
+      instagram: 'https://instagram.com',
+      linkedin: 'https://linkedin.com',
+      github: 'https://github.com',
+      x: 'https://x.com',
+    },
+  },
+  footerText: '© 2026 Jahidul Islam Jihad. All rights reserved.',
 };
 
 const FALLBACK_HOME_QUOTES = [
   {
     id: 'quote-1',
-    indexLabel: '01 / 04',
     theme: 'Horizons',
     text: 'Dream big,\nCapture more,\nLive deeper.',
     attribution: 'Jihad',
@@ -39,7 +75,6 @@ const FALLBACK_HOME_QUOTES = [
   },
   {
     id: 'quote-2',
-    indexLabel: '02 / 04',
     theme: 'At Sea',
     text: 'The ocean teaches patience;\nthe shutter teaches presence.',
     attribution: 'J. I. Jihad',
@@ -48,7 +83,6 @@ const FALLBACK_HOME_QUOTES = [
   },
   {
     id: 'quote-3',
-    indexLabel: '03 / 04',
     theme: 'Photography',
     text: 'Between distant ports,\nlight writes quiet stories\nin silver and shadow.',
     attribution: 'Jihad — Lens',
@@ -57,7 +91,6 @@ const FALLBACK_HOME_QUOTES = [
   },
   {
     id: 'quote-4',
-    indexLabel: '04 / 04',
     theme: 'Solitude',
     text: 'Every horizon is an invitation\nto look once more\nwith beginner eyes.',
     attribution: 'Jahidul Islam',
@@ -67,13 +100,9 @@ const FALLBACK_HOME_QUOTES = [
 ];
 
 const FALLBACK_ALL_QUOTES = [
-  ...FALLBACK_HOME_QUOTES.map((q, idx) => ({
-    ...q,
-    indexLabel: `${String(idx + 1).padStart(2, '0')} / 08`,
-  })),
+  ...FALLBACK_HOME_QUOTES,
   {
     id: 'quote-5',
-    indexLabel: '05 / 08',
     theme: 'At Sea',
     text: 'Out beyond the breakwater,\nnoise fades until only wind,\ncompass, and conscience remain.',
     attribution: 'Jihad',
@@ -81,7 +110,6 @@ const FALLBACK_ALL_QUOTES = [
   },
   {
     id: 'quote-6',
-    indexLabel: '06 / 08',
     theme: 'Photography',
     text: 'Monochrome strips away distraction\nso emotion and light\ncan speak without apology.',
     attribution: 'Jihad',
@@ -89,7 +117,6 @@ const FALLBACK_ALL_QUOTES = [
   },
   {
     id: 'quote-7',
-    indexLabel: '07 / 08',
     theme: 'Horizons',
     text: 'A ship is never truly anchored\nin the mind of a sailor\nwho carries the sea in his lens.',
     attribution: 'Jihad',
@@ -97,7 +124,6 @@ const FALLBACK_ALL_QUOTES = [
   },
   {
     id: 'quote-8',
-    indexLabel: '08 / 08',
     theme: 'Solitude',
     text: 'Find beauty in the ordinary,\npeace in the chaos,\nand meaning in every mile.',
     attribution: 'Jihad',
@@ -250,6 +276,11 @@ const FALLBACK_BLOG_POSTS = [
   },
 ];
 
+export let SITE_CONFIG = structuredClone(FALLBACK_SITE_CONFIG);
+export let HERO_MEDIA = {
+  portrait: FALLBACK_SITE_CONFIG.hero.portrait,
+  alt: FALLBACK_SITE_CONFIG.hero.portraitAlt,
+};
 export let HOME_QUOTES = [...FALLBACK_HOME_QUOTES];
 export let ALL_QUOTES = [...FALLBACK_ALL_QUOTES];
 export let GALLERY_PHOTOS = [...FALLBACK_GALLERY_PHOTOS];
@@ -265,17 +296,81 @@ async function fetchJson(url) {
   return response.json();
 }
 
+function mergeSiteConfig(raw) {
+  if (!raw || typeof raw !== 'object') return structuredClone(FALLBACK_SITE_CONFIG);
+
+  const hero = {
+    ...FALLBACK_SITE_CONFIG.hero,
+    ...(raw.hero && typeof raw.hero === 'object' ? raw.hero : {}),
+  };
+  if (!Array.isArray(hero.roleLines) || hero.roleLines.length === 0) {
+    hero.roleLines = [...FALLBACK_SITE_CONFIG.hero.roleLines];
+  }
+
+  const bio =
+    typeof raw.bio === 'string'
+      ? { lead: '', highlight: '', rest: raw.bio }
+      : {
+          ...FALLBACK_SITE_CONFIG.bio,
+          ...(raw.bio && typeof raw.bio === 'object' ? raw.bio : {}),
+        };
+
+  const showMetrics =
+    typeof raw.showMetrics === 'boolean' ? raw.showMetrics : FALLBACK_SITE_CONFIG.showMetrics;
+
+  const metrics = Array.isArray(raw.metrics)
+    ? raw.metrics
+    : [...FALLBACK_SITE_CONFIG.metrics];
+
+  const explore = {
+    ...FALLBACK_SITE_CONFIG.explore,
+    ...(raw.explore && typeof raw.explore === 'object' ? raw.explore : {}),
+  };
+
+  const rawConnect = raw.connect && typeof raw.connect === 'object' ? raw.connect : {};
+  const connect = {
+    ...FALLBACK_SITE_CONFIG.connect,
+    ...rawConnect,
+    socials: {
+      ...FALLBACK_SITE_CONFIG.connect.socials,
+      ...(rawConnect.socials && typeof rawConnect.socials === 'object' ? rawConnect.socials : {}),
+    },
+  };
+
+  return {
+    hero,
+    bio,
+    showMetrics,
+    metrics,
+    explore,
+    connect,
+    footerText:
+      typeof raw.footerText === 'string' && raw.footerText.trim()
+        ? raw.footerText
+        : FALLBACK_SITE_CONFIG.footerText,
+  };
+}
+
 export async function loadPortfolioData({ force = false } = {}) {
   if (loadPromise && !force) {
     return loadPromise;
   }
 
   loadPromise = (async () => {
-    const [galleryRes, quotesRes, journalRes] = await Promise.allSettled([
+    const [siteRes, galleryRes, quotesRes, journalRes] = await Promise.allSettled([
+      fetchJson(DATA_ENDPOINTS.site),
       fetchJson(DATA_ENDPOINTS.gallery),
       fetchJson(DATA_ENDPOINTS.quotes),
       fetchJson(DATA_ENDPOINTS.journal),
     ]);
+
+    if (siteRes.status === 'fulfilled' && siteRes.value) {
+      SITE_CONFIG = mergeSiteConfig(siteRes.value);
+      HERO_MEDIA = {
+        portrait: SITE_CONFIG.hero.portrait,
+        alt: SITE_CONFIG.hero.portraitAlt,
+      };
+    }
 
     if (galleryRes.status === 'fulfilled' && Array.isArray(galleryRes.value) && galleryRes.value.length > 0) {
       GALLERY_PHOTOS = galleryRes.value;
@@ -305,6 +400,8 @@ export async function loadPortfolioData({ force = false } = {}) {
     }
 
     return {
+      SITE_CONFIG,
+      HERO_MEDIA,
       HOME_QUOTES,
       ALL_QUOTES,
       GALLERY_PHOTOS,
