@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>404 — Off Charted Course · Jahidul Islam Jihad</title>
+    <meta
+      name="description"
+      content="The requested page could not be found in the portfolio of Jahidul Islam Jihad."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        var path = window.location.pathname || '/';
+        var search = window.location.search || '';
+        var hash = window.location.hash || '';
+
+        // Auto-recover trailing slashes or legacy route names (works on GitHub Pages subpath or root)
+        var rules = [
+          { re: /^(.*)\/index\.html\/?$/i, target: '$1/' },
+          { re: /^(.*)\/quotes?\.html\/?$/i, target: '$1/quote' },
+          { re: /^(.*)\/quotes?\/$/i, target: '$1/quote' },
+          { re: /^(.*)\/quotes$/i, target: '$1/quote' },
+          { re: /^(.*)\/gallery\.html\/?$/i, target: '$1/gallery' },
+          { re: /^(.*)\/gallery\/$/i, target: '$1/gallery' },
+          { re: /^(.*)\/(journal|blog)\.html\/?$/i, target: '$1/journal' },
+          { re: /^(.*)\/(journal|blog)\/$/i, target: '$1/journal' },
+          { re: /^(.*)\/blog$/i, target: '$1/journal' },
+        ];
+
+        for (var i = 0; i < rules.length; i++) {
+          if (rules[i].re.test(path)) {
+            var dest = path.replace(rules[i].re, rules[i].target);
+            if (!dest.startsWith('/')) dest = '/' + dest;
+            if (dest !== path) {
+              window.location.replace(dest + search + hash);
+              return;
+            }
+          }
+        }
+
+        try {
+          var raw = window.localStorage && window.localStorage.getItem('portfolio_ui_theme_v1');
+          if (raw) {
+            var t = JSON.parse(raw);
+            var s = document.documentElement.style;
+            if (t.background) s.setProperty('--bg', t.background);
+            if (t.surface) s.setProperty('--card', t.surface);
+            if (t.text) s.setProperty('--text', t.text);
+            if (t.muted) s.setProperty('--muted', t.muted);
+            if (t.border) s.setProperty('--border', t.border);
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #080808;
+        --card: #0e0e0e;
+        --border: rgba(255, 255, 255, 0.12);
+        --text: #f5f5f5;
+        --muted: #a3a3a3;
+        --serif: "Playfair Display", Georgia, Cambria, "Times New Roman", serif;
+        --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      html,
+      body {
+        min-height: 100%;
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        padding: 24px;
+        background-image: radial-gradient(
+          circle at 50% 35%,
+          rgba(255, 255, 255, 0.04) 0%,
+          rgba(8, 8, 8, 0) 60%
+        );
+      }
+
+      main {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .card {
+        width: 100%;
+        max-width: 560px;
+        background-color: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 40px 28px;
+        text-align: center;
+      }
+
+      @media (min-width: 640px) {
+        .card {
+          padding: 52px 44px;
+        }
+      }
+
+      @keyframes compassDrift {
+        0%,
+        100% {
+          transform: rotate(-18deg);
+        }
+        50% {
+          transform: rotate(24deg);
+        }
+      }
+
+      .needle {
+        transform-origin: 48px 48px;
+        animation: compassDrift 4.8s ease-in-out infinite;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .needle {
+          animation: none;
+        }
+      }
+
+      .compass-wrap {
+        width: 84px;
+        height: 84px;
+        margin: 0 auto 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9999px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.28em;
+        color: var(--muted);
+      }
+
+      h1 {
+        margin-top: 14px;
+        font-family: var(--serif);
+        font-weight: 400;
+        font-size: clamp(32px, 6vw, 46px);
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+      }
+
+      h1 span {
+        display: block;
+        font-style: italic;
+        color: #d4d4d4;
+        margin-top: 4px;
+      }
+
+      .desc {
+        margin: 18px auto 0;
+        max-width: 40ch;
+        font-size: 14px;
+        line-height: 1.7;
+        color: var(--muted);
+      }
+
+      .path-chip {
+        display: inline-block;
+        margin-top: 16px;
+        padding: 5px 12px;
+        border-radius: 9999px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.03);
+        font-size: 12px;
+        color: #a3a3a3;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .actions {
+        margin-top: 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      @media (min-width: 480px) {
+        .actions {
+          flex-direction: row;
+          justify-content: center;
+          flex-wrap: wrap;
+        }
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 10px 22px;
+        border-radius: 9999px;
+        font-size: 13px;
+        font-weight: 500;
+        text-decoration: none;
+        transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease,
+          transform 160ms ease;
+      }
+
+      .btn:active {
+        transform: scale(0.96);
+      }
+
+      .btn-primary {
+        background-color: #ffffff;
+        color: #0a0a0a;
+      }
+
+      .btn-primary:hover {
+        background-color: #e5e5e5;
+      }
+
+      .btn-secondary {
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background-color: rgba(255, 255, 255, 0.04);
+        color: #e5e5e5;
+      }
+
+      .btn-secondary:hover {
+        background-color: rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.32);
+      }
+
+      footer {
+        padding-top: 20px;
+        text-align: center;
+        font-size: 12px;
+        color: #737373;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="card" aria-labelledby="error-title">
+        <div class="compass-wrap" aria-hidden="true">
+          <svg viewBox="0 0 96 96" width="56" height="56" fill="none">
+            <circle cx="48" cy="48" r="36" stroke="#fff" stroke-opacity="0.22" stroke-width="1.3" />
+            <circle cx="48" cy="48" r="29" stroke="#fff" stroke-opacity="0.55" stroke-width="1.4" />
+            <line x1="48" y1="12" x2="48" y2="18" stroke="#fff" stroke-width="1.5" stroke-linecap="round" />
+            <line x1="48" y1="78" x2="48" y2="84" stroke="#fff" stroke-width="1.5" stroke-linecap="round" />
+            <line x1="12" y1="48" x2="18" y2="48" stroke="#fff" stroke-width="1.5" stroke-linecap="round" />
+            <line x1="78" y1="48" x2="84" y2="48" stroke="#fff" stroke-width="1.5" stroke-linecap="round" />
+            <g class="needle">
+              <polygon points="48,22 52,48 48,45 44,48" fill="#ffffff" />
+              <polygon points="48,74 52,48 48,51 44,48" fill="#ffffff" fill-opacity="0.28" />
+            </g>
+            <circle cx="48" cy="48" r="3" fill="#0e0e0e" stroke="#fff" stroke-width="1.5" />
+          </svg>
+        </div>
+
+        <p class="eyebrow">404 &middot; Off Charted Course</p>
+        <h1 id="error-title">
+          Lost Beyond
+          <span>the Horizon</span>
+        </h1>
+        <p class="desc">
+          The page or coordinate you requested does not exist in this maritime logbook.
+        </p>
+        <p id="missing-path" class="path-chip" aria-label="Requested path"></p>
+
+        <div class="actions">
+          <a id="link-home" href="/" class="btn btn-primary">Return Home</a>
+          <a id="link-gallery" href="/gallery" class="btn btn-secondary">Gallery</a>
+          <a id="link-journal" href="/journal" class="btn btn-secondary">Journal</a>
+          <a id="link-quote" href="/quote" class="btn btn-secondary">Quote</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>&copy; 2026 Jahidul Islam Jihad. All rights reserved.</p>
+    </footer>
+
+    <script>
+      (function () {
+        var pathEl = document.getElementById('missing-path');
+        var pathname = window.location.pathname || '/';
+        if (pathEl) {
+          pathEl.textContent = pathname;
+        }
+
+        // Detect GitHub Pages project base (e.g. /Test1/) vs custom domain root (/)
+        var base = '/';
+        if (/github\.io$/i.test(window.location.hostname)) {
+          var segments = pathname.split('/').filter(Boolean);
+          if (segments.length > 0) {
+            base = '/' + segments[0] + '/';
+          }
+        }
+
+        var setHref = function (id, slug) {
+          var el = document.getElementById(id);
+          if (el) el.setAttribute('href', base + slug);
+        };
+
+        setHref('link-home', '');
+        setHref('link-gallery', 'gallery');
+        setHref('link-journal', 'journal');
+        setHref('link-quote', 'quote');
+      })();
+    </script>
+  </body>
+</html>

@@ -1,4 +1,11 @@
-import { GALLERY_PHOTOS, SITE_CONFIG } from './data.js';
+import {
+  GALLERY_PHOTOS,
+  SITE_CONFIG,
+  getItemNumericId,
+  matchesItemHash,
+  optimizeImageUrl,
+  buildImageSrcSet,
+} from './data.js';
 import { bindImageShimmer, createFallbackTile } from './shimmer.js';
 import { openLightbox } from './lightbox.js';
 
@@ -15,13 +22,13 @@ export function renderGalleryView(container) {
   const categories = ['All', ...new Set(GALLERY_PHOTOS.map((p) => p.category).filter(Boolean))];
 
   container.innerHTML = `
-    <div class="min-h-screen flex flex-col bg-[#080808] spa-view-active">
-      <header class="border-b border-white/8 bg-[#080808]">
+    <div class="ui-bg ui-text min-h-screen flex flex-col spa-view-active">
+      <header class="ui-bg ui-border-subtle border-b">
         <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-6">
           <a
             href="./"
             data-spa-link="home"
-            class="inline-flex items-center gap-2 min-h-[44px] text-xs sm:text-sm text-neutral-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-md whitespace-nowrap shrink-0"
+            class="ui-muted hover:text-white inline-flex items-center gap-2 min-h-[44px] text-xs sm:text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-md whitespace-nowrap shrink-0"
           >
             <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m6-6l-6 6 6 6" />
@@ -32,15 +39,15 @@ export function renderGalleryView(container) {
       </header>
 
       <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
-        <section class="border-b border-white/8">
+        <section class="ui-border-subtle border-b">
           <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-12 md:py-16">
-            <p class="text-[11px] font-medium uppercase tracking-[0.26em] text-neutral-400">
+            <p class="ui-muted text-[11px] font-medium uppercase tracking-[0.26em]">
               Monochrome Archive
             </p>
-            <h1 class="mt-3 font-serif text-4xl sm:text-5xl font-normal tracking-tight text-white text-balance">
+            <h1 class="ui-text mt-3 font-serif text-4xl sm:text-5xl font-normal tracking-tight text-balance">
               Through the Lens
             </h1>
-            <p class="mt-3 text-sm sm:text-base text-neutral-400 max-w-xl leading-relaxed">
+            <p class="ui-muted mt-3 text-sm sm:text-base max-w-xl leading-relaxed">
               Sailing through life, capturing its beauty — open waters, quiet shores, and architectural geometry in black and white.
             </p>
           </div>
@@ -59,7 +66,7 @@ export function renderGalleryView(container) {
                     aria-selected="${idx === 0 ? 'true' : 'false'}"
                     data-gallery-filter="${escapeHtml(cat)}"
                     class="min-h-[40px] px-4 py-2 text-xs font-medium rounded-full ${
-                      idx === 0 ? 'bg-white text-neutral-950' : 'bg-white/8 text-neutral-300 hover:bg-white/14'
+                      idx === 0 ? 'ui-tab-active' : 'ui-tab-idle'
                     } transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                   >
                     ${escapeHtml(cat)}
@@ -68,17 +75,17 @@ export function renderGalleryView(container) {
                   .join('')}
               </div>
 
-              <p id="archive-count" class="text-xs tabular-nums text-neutral-400">${String(GALLERY_PHOTOS.length).padStart(2, '0')} Frames</p>
+              <p id="archive-count" class="ui-muted text-xs tabular-nums">${String(GALLERY_PHOTOS.length).padStart(2, '0')} Frames</p>
             </div>
 
             <h2 id="archive-heading" class="sr-only">Photography Collection</h2>
-            <div id="archive-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            <div id="archive-grid" class="columns-1 sm:columns-2 lg:columns-3 gap-6"></div>
           </div>
         </section>
       </main>
 
-      <footer class="border-t border-white/8 bg-[#080808]">
-        <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-6 flex items-center justify-center text-center text-xs text-neutral-400">
+      <footer class="ui-bg ui-border-subtle border-t">
+        <div class="ui-muted max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-6 flex items-center justify-center text-center text-xs">
           <p>${escapeHtml(SITE_CONFIG.footerText)}</p>
         </div>
       </footer>
@@ -115,20 +122,20 @@ export function renderGalleryView(container) {
 
     filteredPhotos.forEach((photo, idx) => {
       const card = document.createElement('article');
-      card.className = 'flex flex-col gap-3';
+      card.className = 'break-inside-avoid mb-6 flex flex-col gap-3';
 
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className =
-        'img-shimmer group relative w-full aspect-[4/3] overflow-hidden rounded-xl border border-white/10 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#080808] cursor-pointer';
+        'img-shimmer ui-border group relative block w-full min-h-[160px] overflow-hidden rounded-xl border text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#080808] cursor-pointer';
       btn.setAttribute('aria-label', `Inspect photograph: ${photo.title}`);
 
       const img = document.createElement('img');
       img.alt = photo.alt;
-      img.loading = 'lazy';
+      img.loading = idx < 6 ? 'eager' : 'lazy';
       img.decoding = 'async';
       img.referrerPolicy = 'no-referrer';
-      img.className = 'w-full h-full object-cover grayscale contrast-110 group-hover:scale-[1.04]';
+      img.className = 'w-full h-auto block grayscale contrast-110 group-hover:scale-[1.03]';
 
       bindImageShimmer(
         img,
@@ -136,7 +143,12 @@ export function renderGalleryView(container) {
         () => {
           img.replaceWith(createFallbackTile(photo.title));
         },
-        photo.src
+        optimizeImageUrl(photo.src, 720, 78),
+        {
+          srcset: buildImageSrcSet(photo.src, [480, 720, 1080], 78),
+          sizes: '(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 31vw',
+          fetchPriority: idx < 2 ? 'high' : idx < 6 ? 'auto' : 'low',
+        }
       );
 
       const scrim = document.createElement('div');
@@ -150,27 +162,72 @@ export function renderGalleryView(container) {
       scrim.appendChild(prompt);
 
       btn.append(img, scrim);
-      btn.addEventListener('click', () => openLightbox(filteredPhotos, idx));
+      btn.addEventListener('click', () => inspectPhoto(filteredPhotos, idx));
 
       const caption = document.createElement('div');
       caption.className = 'px-0.5 space-y-1';
 
       const heading = document.createElement('h2');
-      heading.className = 'font-serif text-lg text-white leading-snug';
-      heading.textContent = photo.title;
+      const titleBtn = document.createElement('button');
+      titleBtn.type = 'button';
+      titleBtn.className =
+        'ui-text block w-full text-left font-serif text-lg leading-snug hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-md cursor-pointer';
+      titleBtn.textContent = photo.title;
+      titleBtn.setAttribute('aria-label', `Inspect photograph: ${photo.title}`);
+      titleBtn.addEventListener('click', () => inspectPhoto(filteredPhotos, idx));
+      heading.appendChild(titleBtn);
 
       const meta = document.createElement('p');
-      meta.className = 'text-xs text-neutral-400';
-      meta.textContent = `${photo.category} · ${photo.location} · ${photo.year}`;
+      meta.className = 'ui-muted text-xs';
+      meta.textContent = [photo.category, photo.location, photo.year].filter(Boolean).join(' · ');
 
       const exif = document.createElement('p');
       exif.className = 'text-[11px] tabular-nums text-neutral-500';
-      exif.textContent = photo.exif;
+      exif.textContent = photo.exif || '';
 
       caption.append(heading, meta, exif);
       card.append(btn, caption);
       grid.appendChild(card);
     });
+  }
+
+  function inspectPhoto(photoList, idx) {
+    openLightbox(photoList, idx, {
+      onNavigate: (photo) => {
+        if (!photo) return;
+        const photoCode = getItemNumericId(GALLERY_PHOTOS, photo);
+        const targetHash = `#id-${photoCode}`;
+        if (window.location.hash !== targetHash) {
+          window.history.replaceState(
+            window.history.state,
+            '',
+            `${window.location.pathname}${window.location.search}${targetHash}`
+          );
+        }
+        document.title = `${photo.title} — Gallery · Jahidul Islam Jihad`;
+      },
+      onClose: () => {
+        if (window.location.hash) {
+          window.history.replaceState(
+            window.history.state,
+            '',
+            `${window.location.pathname}${window.location.search}`
+          );
+        }
+        document.title = 'Gallery — Jahidul Islam Jihad';
+      },
+    });
+  }
+
+  function openPhotoFromHash() {
+    const rawHash = window.location.hash.replace(/^#/, '').trim();
+    if (!rawHash) return;
+    const matchedIdx = GALLERY_PHOTOS.findIndex((p, idx) =>
+      matchesItemHash(GALLERY_PHOTOS, p, idx, rawHash)
+    );
+    if (matchedIdx !== -1) {
+      inspectPhoto(GALLERY_PHOTOS, matchedIdx);
+    }
   }
 
   tabs.forEach((tab) => {
@@ -180,12 +237,18 @@ export function renderGalleryView(container) {
         const isSelected = btn === tab;
         btn.setAttribute('aria-selected', String(isSelected));
         btn.className = isSelected
-          ? 'min-h-[40px] px-4 py-2 text-xs font-medium rounded-full bg-white text-neutral-950 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer'
-          : 'min-h-[40px] px-4 py-2 text-xs font-medium rounded-full bg-white/8 text-neutral-300 hover:bg-white/14 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer';
+          ? 'min-h-[40px] px-4 py-2 text-xs font-medium rounded-full ui-tab-active transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer'
+          : 'min-h-[40px] px-4 py-2 text-xs font-medium rounded-full ui-tab-idle transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer';
       });
       renderGrid();
     });
   });
 
   renderGrid();
+  openPhotoFromHash();
+  window.addEventListener('hashchange', openPhotoFromHash);
+
+  return () => {
+    window.removeEventListener('hashchange', openPhotoFromHash);
+  };
 }

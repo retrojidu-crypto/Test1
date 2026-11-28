@@ -1,4 +1,15 @@
-import { HERO_MEDIA, HOME_QUOTES, GALLERY_PHOTOS, SITE_CONFIG, loadPortfolioData } from './data.js';
+import {
+  HERO_MEDIA,
+  HOME_QUOTES,
+  GALLERY_PHOTOS,
+  SITE_CONFIG,
+  LAST_FETCH_NETWORK_FAILED,
+  loadPortfolioData,
+  verifyInternetConnectivity,
+  optimizeImageUrl,
+  buildImageSrcSet,
+  applySiteTheme,
+} from './data.js';
 import { bindImageShimmer, createFallbackTile } from './shimmer.js';
 import { initLightbox, openLightbox } from './lightbox.js';
 import { renderQuotesView } from './quotesView.js';
@@ -107,7 +118,13 @@ function waitForImagesAndMinTime(
     }
   };
 
-  const validImgs = Array.from(images || []).filter(Boolean);
+  const validImgs = Array.from(images || []).filter(
+    (img) =>
+      img &&
+      img.getAttribute('src') &&
+      img.loading !== 'lazy' &&
+      !img.closest('[aria-modal="true"], .hidden')
+  );
   if (validImgs.length === 0) {
     finishIfReady();
     return;
@@ -175,7 +192,7 @@ function ensureCompassOverlay() {
   overlay.setAttribute('aria-live', 'polite');
   overlay.setAttribute('aria-hidden', 'true');
   overlay.className =
-    'route-compass-overlay is-hidden fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#080808]/95 backdrop-blur-sm';
+    'route-compass-overlay ui-bg ui-text is-hidden fixed inset-0 z-50 flex flex-col items-center justify-center';
 
   overlay.innerHTML = `
     <svg
@@ -213,7 +230,7 @@ function ensureCompassOverlay() {
       </g>
 
       <!-- Pivot Cap -->
-      <circle cx="48" cy="48" r="3" fill="#080808" stroke="currentColor" stroke-width="1.5" />
+      <circle cx="48" cy="48" r="3" fill="var(--ui-bg)" stroke="currentColor" stroke-width="1.5" />
     </svg>
     <p id="route-compass-label" class="mt-4 font-serif italic text-xs tracking-[0.22em] text-neutral-300">
       Charting Course
@@ -400,13 +417,13 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
   const firstQuote = HOME_QUOTES[0];
 
   container.innerHTML = `
-    <div class="min-h-screen flex flex-col bg-[#080808] spa-view-active">
+    <div class="ui-bg ui-text min-h-screen flex flex-col spa-view-active">
       <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
         <!-- HEADER / HERO SECTION (Full Header Background Portrait Behind Greeting & Restored Shadow Vignette) -->
         <section
           id="home"
           aria-label="Introduction"
-          class="relative overflow-hidden bg-[#080808] border-b border-white/8"
+          class="ui-bg ui-border-subtle relative overflow-hidden border-b"
         >
           <!-- Header Background Portrait Stage Behind Intro Text (NO unnecessary circle) -->
           <div aria-hidden="true" class="absolute inset-0 pointer-events-none overflow-hidden">
@@ -416,16 +433,18 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
                 id="hero-portrait"
                 src="${escapeHtml(hero.portrait || HERO_MEDIA.portrait)}"
                 alt="${escapeHtml(hero.portraitAlt || HERO_MEDIA.alt)}"
+                decoding="async"
+                fetchpriority="high"
                 referrerPolicy="no-referrer"
                 class="w-full h-full object-cover object-[50%_14%] md:object-[58%_16%] grayscale contrast-115 opacity-85"
               />
 
               <!-- Multi-Directional Darkroom Vignette Shadows for Crisp Text Legibility -->
               <div class="hero-portrait-vignette absolute inset-0"></div>
-              <div class="absolute inset-y-0 left-0 w-4/5 md:w-3/5 bg-gradient-to-r from-[#080808]/85 via-[#080808]/55 md:from-[#080808] md:via-[#080808]/78 to-transparent"></div>
-              <div class="hidden md:block absolute inset-y-0 right-0 w-1/4 bg-gradient-to-l from-[#080808]/80 to-transparent"></div>
-              <div class="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#080808]/60 to-transparent"></div>
-              <div class="absolute inset-x-0 bottom-0 h-3/4 md:h-40 bg-gradient-to-t from-[#080808] via-[#080808]/82 to-transparent"></div>
+              <div class="hero-fade-left absolute inset-y-0 left-0 w-4/5 md:w-3/5"></div>
+              <div class="hero-fade-right hidden md:block absolute inset-y-0 right-0 w-1/4"></div>
+              <div class="hero-fade-top absolute inset-x-0 top-0 h-20"></div>
+              <div class="hero-fade-bottom absolute inset-x-0 bottom-0 h-3/4 md:h-40"></div>
             </div>
           </div>
 
@@ -434,11 +453,11 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
               <!-- Editorial Typography Column Overlaid on Background Shadow -->
               <div class="md:col-span-5 flex flex-col justify-between md:min-h-[420px] lg:min-h-[460px]">
                 <div class="space-y-5">
-                  <p class="text-[11px] font-medium uppercase tracking-[0.28em] text-neutral-400">
+                  <p class="ui-muted text-[11px] font-medium uppercase tracking-[0.28em]">
                     ${escapeHtml(hero.greeting)}
                   </p>
 
-                  <h1 class="font-serif font-normal text-[40px] sm:text-[48px] lg:text-[60px] leading-[1.03] tracking-tight text-white">
+                  <h1 class="ui-text font-serif font-normal text-[40px] sm:text-[48px] lg:text-[60px] leading-[1.03] tracking-tight">
                     ${escapeHtml(hero.firstName)}
                     <span class="block italic font-normal text-[36px] sm:text-[44px] lg:text-[56px] text-neutral-100 mt-1">
                       ${escapeHtml(hero.lastName)}
@@ -452,7 +471,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
                     </p>
                   </div>
 
-                  <p class="font-serif italic text-sm text-neutral-400 pt-1">
+                  <p class="ui-muted font-serif italic text-sm pt-1">
                     &ldquo;${escapeHtml(hero.tagline)}&rdquo;
                   </p>
                 </div>
@@ -479,16 +498,16 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
         <section
           id="quotes"
           aria-label="Philosophy, biography, and maritime milestones"
-          class="bg-[#080808] border-b border-white/8"
+          class="ui-bg ui-border-subtle border-b"
         >
           <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-12 md:py-16">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-0 items-center">
               <!-- Column 1: Auto-Scrolling Quote Carousel -->
               <div id="quote-carousel" class="lg:col-span-4 lg:pr-10 flex flex-col justify-between">
-                <div class="flex items-start gap-3">
+                <div class="flex items-start gap-2.5 sm:gap-3">
                   <span
                     aria-hidden="true"
-                    class="font-serif text-5xl leading-none text-neutral-500 select-none -mt-2"
+                    class="font-serif text-4xl sm:text-5xl leading-none text-neutral-500 select-none -mt-1 sm:-mt-2"
                   >
                     &ldquo;
                   </span>
@@ -499,13 +518,13 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
                   >${escapeHtml(firstQuote?.text || '')}</blockquote>
                 </div>
 
-                <div class="mt-5 pl-8 flex items-center justify-between gap-4">
+                <div class="mt-5 pl-6 sm:pl-8 flex items-center justify-between gap-2 sm:gap-4">
                   <div class="flex items-center gap-2">
                     <button
                       id="quote-prev"
                       type="button"
                       aria-label="Previous quote"
-                      class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/15 text-neutral-300 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                      class="ui-border inline-flex items-center justify-center w-9 h-9 rounded-full border text-neutral-300 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                     >
                       <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6" />
@@ -514,7 +533,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
 
                     <span
                       id="quote-index"
-                      class="text-xs font-medium tracking-widest tabular-nums text-neutral-400 px-1"
+                      class="ui-muted text-xs font-medium tracking-widest tabular-nums px-1"
                     >
                       ${formatQuoteIndex(0, HOME_QUOTES.length)}
                     </span>
@@ -523,7 +542,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
                       id="quote-next"
                       type="button"
                       aria-label="Next quote"
-                      class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/15 text-neutral-300 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                      class="ui-border inline-flex items-center justify-center w-9 h-9 rounded-full border text-neutral-300 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                     >
                       <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 18l6-6-6-6" />
@@ -539,8 +558,8 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
 
               <!-- Column 2: Short Bio -->
               <div class="${hasMetrics ? 'lg:col-span-5' : 'lg:col-span-8'} lg:px-10 lg:border-l lg:border-white/10">
-                <p class="text-sm sm:text-[15px] leading-[1.75] text-neutral-400 max-w-prose">
-                  ${escapeHtml(bio.lead)}${bio.highlight ? `<strong class="font-semibold text-white">${escapeHtml(bio.highlight)}</strong>` : ''}${escapeHtml(bio.rest)}
+                <p class="ui-muted text-sm sm:text-[15px] leading-[1.75] max-w-prose">
+                  ${escapeHtml(bio.lead)}${bio.highlight ? `<strong class="ui-text font-semibold">${escapeHtml(bio.highlight)}</strong>` : ''}${escapeHtml(bio.rest)}
                 </p>
               </div>
 
@@ -548,15 +567,15 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
                 hasMetrics
                   ? `<!-- Column 3: Maritime & Photography Metrics -->
               <div class="lg:col-span-3 lg:pl-10 lg:border-l lg:border-white/10 w-full">
-                <dl class="grid grid-cols-3 gap-4 sm:gap-6 text-center lg:text-left">
+                <dl class="grid grid-cols-3 gap-3 sm:gap-6 text-center lg:text-left">
                   ${visibleMetrics
                     .map(
                       (metric) => `
                   <div class="flex flex-col items-center lg:items-start">
-                    <dt class="order-2 mt-1.5 text-[11px] sm:text-xs leading-snug text-neutral-400">
+                    <dt class="order-2 ui-muted mt-1.5 text-[11px] sm:text-xs leading-snug">
                       ${escapeHtml(metric.label).replace(/\n/g, '<br />')}
                     </dt>
-                    <dd class="order-1 font-serif text-2xl sm:text-3xl font-normal tracking-tight tabular-nums text-white">
+                    <dd class="order-1 ui-text font-serif text-2xl sm:text-3xl font-normal tracking-tight tabular-nums">
                       ${escapeHtml(metric.value)}
                     </dd>
                   </div>`
@@ -569,8 +588,8 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
             </div>
 
             <!-- Dedicated Eye-Catching Editorial Action Strip -->
-            <div class="mt-10 pt-8 border-t border-white/8 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-              <p class="text-xs sm:text-sm text-neutral-400">
+            <div class="ui-border-subtle mt-10 pt-8 border-t flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+              <p class="ui-muted text-xs sm:text-sm">
                 ${escapeHtml(explore.description)}
               </p>
 
@@ -578,7 +597,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
                 <a
                   href="./quote"
                   data-spa-link="quote"
-                  class="inline-flex items-center justify-center gap-2.5 min-h-[46px] px-6 py-2.5 rounded-full border border-white/25 bg-white/[0.04] text-xs sm:text-sm font-medium tracking-wide text-white hover:bg-white hover:text-neutral-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white whitespace-nowrap shrink-0"
+                  class="ui-outline-btn inline-flex items-center justify-center gap-2.5 min-h-[46px] px-6 py-2.5 rounded-full border bg-white/[0.04] text-xs sm:text-sm font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white whitespace-nowrap shrink-0"
                 >
                   <span>${escapeHtml(explore.quoteButton)}</span>
                   <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
@@ -589,7 +608,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
                 <a
                   href="./journal"
                   data-spa-link="journal"
-                  class="inline-flex items-center justify-center gap-2.5 min-h-[46px] px-6 py-2.5 rounded-full bg-white text-neutral-950 text-xs sm:text-sm font-medium tracking-wide hover:bg-neutral-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#080808] whitespace-nowrap shrink-0"
+                  class="ui-accent-fill inline-flex items-center justify-center gap-2.5 min-h-[46px] px-6 py-2.5 rounded-full text-xs sm:text-sm font-medium tracking-wide transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#080808] whitespace-nowrap shrink-0"
                 >
                   <span>${escapeHtml(explore.journalButton)}</span>
                   <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
@@ -605,7 +624,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
         <section
           id="gallery"
           aria-labelledby="gallery-heading"
-          class="bg-[#080808] border-b border-white/8"
+          class="ui-bg ui-border-subtle border-b"
         >
           <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-12 md:py-16">
             <div class="flex items-center justify-between gap-4 mb-8">
@@ -613,7 +632,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
                 <span aria-hidden="true" class="hidden sm:block w-8 h-px bg-neutral-500"></span>
                 <h2
                   id="gallery-heading"
-                  class="font-serif text-2xl sm:text-3xl font-normal tracking-tight text-white"
+                  class="ui-text font-serif text-2xl sm:text-3xl font-normal tracking-tight"
                 >
                   My Gallery
                 </h2>
@@ -622,7 +641,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
               <a
                 href="./gallery"
                 data-spa-link="gallery"
-                class="inline-flex items-center gap-2 min-h-[44px] px-2 text-xs sm:text-sm font-medium tracking-wide text-neutral-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-md whitespace-nowrap shrink-0"
+                class="ui-muted hover:text-white inline-flex items-center gap-2 min-h-[44px] px-2 text-xs sm:text-sm font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-md whitespace-nowrap shrink-0"
               >
                 <span class="md:hidden">See My World</span>
                 <span class="hidden md:inline">Explore More</span>
@@ -641,7 +660,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
               <div
                 id="mobile-gallery-fade"
                 aria-hidden="true"
-                class="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-[#080808] via-[#080808]/75 to-transparent transition-opacity duration-200"
+                class="mobile-strip-fade pointer-events-none absolute inset-y-0 right-0 w-12 transition-opacity duration-200"
               ></div>
             </div>
             <div
@@ -657,19 +676,19 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
       </main>
 
       <!-- CONTACT & FOOTER -->
-      <footer id="contact" aria-labelledby="connect-heading" class="bg-[#080808]">
+      <footer id="contact" aria-labelledby="connect-heading" class="ui-bg">
         <div class="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 pt-14 pb-8 md:pt-20 md:pb-10">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             <!-- Left Centered Info & Socials -->
             <div class="lg:col-span-5 flex flex-col items-center text-center space-y-4">
               <h2
                 id="connect-heading"
-                class="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-white"
+                class="ui-text font-serif text-3xl sm:text-4xl font-normal tracking-tight"
               >
                 ${escapeHtml(connect.heading)}
               </h2>
 
-              <p class="text-sm sm:text-[15px] leading-relaxed text-neutral-400">
+              <p class="ui-muted text-sm sm:text-[15px] leading-relaxed">
                 ${escapeHtml(connect.subtitle)}
               </p>
 
@@ -680,7 +699,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
 
             <!-- Right Contained Contact Form Card -->
             <div class="lg:col-span-7">
-              <div class="rounded-2xl bg-[#0e0e0e] border border-white/10 p-6 sm:p-8">
+              <div class="ui-surface ui-border rounded-2xl border p-6 sm:p-8">
                 <div
                   id="contact-success"
                   role="status"
@@ -688,17 +707,17 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
                   class="hidden flex-col sm:flex-row items-start sm:items-center justify-between gap-4 py-4"
                 >
                   <div>
-                    <p class="font-serif text-xl text-white">
+                    <p class="ui-text font-serif text-xl">
                       Message received, <span id="contact-success-name"></span>.
                     </p>
-                    <p class="text-sm text-neutral-400 mt-1">
+                    <p class="ui-muted text-sm mt-1">
                       Thank you for reaching out. I will respond as soon as the vessel reaches port.
                     </p>
                   </div>
                   <button
                     id="contact-reset"
                     type="button"
-                    class="min-h-[44px] px-5 py-2 rounded-full border border-white/25 text-xs font-medium text-white hover:bg-white hover:text-neutral-950 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                    class="ui-outline-btn min-h-[44px] px-5 py-2 rounded-full border text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                   >
                     Send Another
                   </button>
@@ -717,7 +736,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
                         autocomplete="name"
                         placeholder="e.g. Tariq Rahman"
                         aria-describedby="contact-name-error"
-                        class="w-full min-h-[46px] px-4 py-3 rounded-lg bg-[#080808] border border-white/12 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-white/45 focus-visible:ring-2 focus-visible:ring-white transition-colors"
+                        class="ui-bg ui-border ui-text w-full min-h-[46px] px-4 py-3 rounded-lg border text-sm placeholder:text-neutral-600 focus:outline-none focus:border-white/45 focus-visible:ring-2 focus-visible:ring-white transition-colors"
                       />
                       <p id="contact-name-error" class="hidden mt-1.5 text-xs text-red-400"></p>
                     </div>
@@ -733,7 +752,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
                         autocomplete="email"
                         placeholder="you@example.com"
                         aria-describedby="contact-email-error"
-                        class="w-full min-h-[46px] px-4 py-3 rounded-lg bg-[#080808] border border-white/12 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-white/45 focus-visible:ring-2 focus-visible:ring-white transition-colors"
+                        class="ui-bg ui-border ui-text w-full min-h-[46px] px-4 py-3 rounded-lg border text-sm placeholder:text-neutral-600 focus:outline-none focus:border-white/45 focus-visible:ring-2 focus-visible:ring-white transition-colors"
                       />
                       <p id="contact-email-error" class="hidden mt-1.5 text-xs text-red-400"></p>
                     </div>
@@ -749,7 +768,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
                       rows="4"
                       placeholder="Write your message or inquiry..."
                       aria-describedby="contact-message-error"
-                      class="w-full px-4 py-3 rounded-lg bg-[#080808] border border-white/12 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:border-white/45 focus-visible:ring-2 focus-visible:ring-white transition-colors resize-none"
+                      class="ui-bg ui-border ui-text w-full px-4 py-3 rounded-lg border text-sm placeholder:text-neutral-600 focus:outline-none focus:border-white/45 focus-visible:ring-2 focus-visible:ring-white transition-colors resize-none"
                     ></textarea>
                     <p id="contact-message-error" class="hidden mt-1.5 text-xs text-red-400"></p>
                   </div>
@@ -757,7 +776,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
                   <div class="pt-1 flex justify-end">
                     <button
                       type="submit"
-                      class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[46px] px-7 py-2.5 rounded-full bg-white text-neutral-950 text-xs sm:text-sm font-medium hover:bg-neutral-200 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0e0e0e] cursor-pointer"
+                      class="ui-accent-fill w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[46px] px-7 py-2.5 rounded-full text-xs sm:text-sm font-medium transition-opacity whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0e0e0e] cursor-pointer"
                     >
                       <span>Send Message</span>
                       <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
@@ -770,7 +789,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
             </div>
           </div>
 
-          <div class="mt-14 pt-6 border-t border-white/8 flex items-center justify-center text-center text-xs text-neutral-400">
+          <div class="ui-border-subtle ui-muted mt-14 pt-6 border-t flex items-center justify-center text-center text-xs">
             <p>${escapeHtml(SITE_CONFIG.footerText)}</p>
           </div>
         </div>
@@ -791,11 +810,18 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
   const nextBtn = container.querySelector('#quote-next');
 
   container.querySelectorAll('.social-icon-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    let resetTimer = null;
+    const triggerEffect = () => {
+      if (resetTimer) window.clearTimeout(resetTimer);
       btn.classList.remove('is-clicked');
       void btn.offsetWidth;
       btn.classList.add('is-clicked');
-    });
+      resetTimer = window.setTimeout(() => {
+        btn.classList.remove('is-clicked');
+      }, 500);
+    };
+    btn.addEventListener('pointerdown', triggerEffect, { passive: true });
+    btn.addEventListener('click', triggerEffect);
   });
 
   let currentIndex = 0;
@@ -858,27 +884,33 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
 
   startAutoScroll();
 
-  // Initialize Home Bento & Mobile Strip with Shimmer ONLY on gallery tiles
-  function createTile(photo, idx, extraClasses) {
+  // Initialize Home Bento & Mobile Strip with Shimmer + Viewport-Aware Optimized Image Loading
+  function createTile(photo, idx, extraClasses, imgOptions = {}) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = `img-shimmer group relative overflow-hidden rounded-xl border border-white/10 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#080808] cursor-pointer ${extraClasses}`;
+    button.className = `img-shimmer ui-border group relative overflow-hidden rounded-xl border text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#080808] cursor-pointer ${extraClasses}`;
     button.setAttribute('aria-label', `View photograph: ${photo.title} (${photo.category})`);
 
     const img = document.createElement('img');
     img.alt = photo.alt;
-    img.loading = 'eager';
+    img.loading = imgOptions.loading || 'eager';
     img.decoding = 'async';
     img.referrerPolicy = 'no-referrer';
     img.className = 'w-full h-full object-cover grayscale contrast-110 group-hover:scale-[1.04]';
 
+    const thumbWidth = imgOptions.thumbWidth || 640;
     bindImageShimmer(
       img,
       button,
       () => {
         img.replaceWith(createFallbackTile(photo.title));
       },
-      photo.src
+      optimizeImageUrl(photo.src, thumbWidth, 78),
+      {
+        srcset: buildImageSrcSet(photo.src, imgOptions.widths || [400, 640, 900], 78),
+        sizes: imgOptions.sizes || '(max-width: 767px) 44vw, 25vw',
+        fetchPriority: imgOptions.fetchPriority || 'auto',
+      }
     );
 
     const scrim = document.createElement('div');
@@ -892,7 +924,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
 
     const meta = document.createElement('p');
     meta.className = 'text-[11px] text-neutral-300 mt-0.5';
-    meta.textContent = `${photo.location} · ${photo.year}`;
+    meta.textContent = [photo.location, photo.year].filter(Boolean).join(' · ');
 
     scrim.append(title, meta);
     button.append(img, scrim);
@@ -908,14 +940,25 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
   const mobileTileButtons = [];
   const mobileDotButtons = [];
   let onMobileStripScroll = null;
+  let mobileRendered = false;
+  let desktopRendered = false;
 
-  if (mobileTrack) {
+  function populateMobileStrip() {
+    if (!mobileTrack || mobileRendered) return;
+    mobileRendered = true;
     const mobilePhotos = GALLERY_PHOTOS.slice(0, 8);
     mobilePhotos.forEach((photo, idx) => {
       const tile = createTile(
         photo,
         idx,
-        'snap-start shrink-0 w-[42vw] min-w-[148px] max-w-[200px] aspect-[4/3]'
+        'snap-start shrink-0 w-[42vw] min-w-[148px] max-w-[200px] aspect-[4/3]',
+        {
+          loading: idx < 3 ? 'eager' : 'lazy',
+          thumbWidth: 420,
+          widths: [320, 480],
+          sizes: '44vw',
+          fetchPriority: idx === 0 ? 'high' : idx < 3 ? 'auto' : 'low',
+        }
       );
       mobileTileButtons.push(tile);
       mobileTrack.appendChild(tile);
@@ -926,8 +969,8 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
         dot.setAttribute('aria-label', `Jump to photo ${idx + 1}: ${photo.title}`);
         dot.className =
           idx === 0
-            ? 'h-1.5 w-5 rounded-full bg-white transition-all duration-200 cursor-pointer'
-            : 'h-1.5 w-1.5 rounded-full bg-white/25 hover:bg-white/50 transition-all duration-200 cursor-pointer';
+            ? 'h-1.5 w-5 rounded-full ui-dot-active transition-all duration-200 cursor-pointer'
+            : 'h-1.5 w-1.5 rounded-full ui-dot-idle transition-all duration-200 cursor-pointer';
         dot.addEventListener('click', () => {
           tile.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
         });
@@ -942,7 +985,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
       moreLink.setAttribute('data-spa-link', 'gallery');
       moreLink.setAttribute('aria-label', 'Open full gallery page');
       moreLink.className =
-        'group snap-start shrink-0 w-[42vw] min-w-[148px] max-w-[200px] aspect-[4/3] rounded-xl border border-white/15 bg-[#111111] text-neutral-200 hover:bg-white hover:text-neutral-950 transition-colors flex flex-col items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#080808]';
+        'ui-card ui-border group snap-start shrink-0 w-[42vw] min-w-[148px] max-w-[200px] aspect-[4/3] rounded-xl border text-neutral-200 hover:bg-white hover:text-neutral-950 transition-colors flex flex-col items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#080808]';
       moreLink.innerHTML = `
         <span class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-white/20 transition-colors">
           <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
@@ -954,7 +997,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
       mobileTrack.appendChild(moreLink);
     } else {
       const emptyMobile = document.createElement('p');
-      emptyMobile.className = 'py-12 text-sm text-neutral-400';
+      emptyMobile.className = 'ui-muted py-12 text-sm';
       emptyMobile.textContent = 'No photographs available yet.';
       mobileTrack.appendChild(emptyMobile);
     }
@@ -986,8 +1029,8 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
         mobileDotButtons.forEach((dot, i) => {
           dot.className =
             i === closestIdx
-              ? 'h-1.5 w-5 rounded-full bg-white transition-all duration-200 cursor-pointer'
-              : 'h-1.5 w-1.5 rounded-full bg-white/25 hover:bg-white/50 transition-all duration-200 cursor-pointer';
+              ? 'h-1.5 w-5 rounded-full ui-dot-active transition-all duration-200 cursor-pointer'
+              : 'h-1.5 w-1.5 rounded-full ui-dot-idle transition-all duration-200 cursor-pointer';
         });
       }
     };
@@ -997,13 +1040,21 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
     window.requestAnimationFrame(syncMobileGalleryIndicators);
   }
 
-  if (desktopBento && GALLERY_PHOTOS.length > 0) {
+  function populateDesktopBento() {
+    if (!desktopBento || desktopRendered || GALLERY_PHOTOS.length === 0) return;
+    desktopRendered = true;
     const bentoPhotos = GALLERY_PHOTOS.slice(0, 8);
     const leadPhoto = bentoPhotos[0];
     const topItems = bentoPhotos.slice(1, 5);
     const bottomItems = bentoPhotos.slice(5, 8);
 
-    const leadTile = createTile(leadPhoto, 0, 'md:col-span-5 h-[320px] lg:h-[372px]');
+    const leadTile = createTile(leadPhoto, 0, 'md:col-span-5 h-[320px] lg:h-[372px]', {
+      loading: 'eager',
+      thumbWidth: 760,
+      widths: [480, 760],
+      sizes: '42vw',
+      fetchPriority: 'high',
+    });
     if (topItems.length === 0) {
       leadTile.style.gridColumn = '1 / -1';
     }
@@ -1028,7 +1079,13 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
 
       topItems.forEach((photo, i) => {
         const span = topSpans[i] || '';
-        const tile = createTile(photo, 1 + i, `${span} h-full`.trim());
+        const tile = createTile(photo, 1 + i, `${span} h-full`.trim(), {
+          loading: 'eager',
+          thumbWidth: 480,
+          widths: [320, 480],
+          sizes: '18vw',
+          fetchPriority: 'auto',
+        });
         if (topItems.length === 1) {
           tile.style.gridColumn = '1 / -1';
         }
@@ -1048,7 +1105,13 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
 
         bottomItems.forEach((photo, i) => {
           const span = bottomSpans[i] || '';
-          const tile = createTile(photo, 5 + i, `${span} h-full`.trim());
+          const tile = createTile(photo, 5 + i, `${span} h-full`.trim(), {
+            loading: 'eager',
+            thumbWidth: 520,
+            widths: [360, 560],
+            sizes: '24vw',
+            fetchPriority: 'auto',
+          });
           if (bottomItems.length === 1) {
             tile.style.gridColumn = '1 / -1';
           }
@@ -1060,6 +1123,17 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
       desktopBento.appendChild(rightWrapper);
     }
   }
+
+  const desktopMq = window.matchMedia('(min-width: 768px)');
+  const syncActiveGalleryViewport = (e) => {
+    if (e.matches) {
+      populateDesktopBento();
+    } else {
+      populateMobileStrip();
+    }
+  };
+  syncActiveGalleryViewport(desktopMq);
+  desktopMq.addEventListener('change', syncActiveGalleryViewport);
 
   // Contact Form Validation
   const form = container.querySelector('#contact-form');
@@ -1134,6 +1208,7 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
 
   return () => {
     if (timerId !== null) window.clearInterval(timerId);
+    desktopMq.removeEventListener('change', syncActiveGalleryViewport);
     if (mobileTrack && onMobileStripScroll) {
       mobileTrack.removeEventListener('scroll', onMobileStripScroll);
     }
@@ -1190,7 +1265,7 @@ function mountRoute(route, { pushHistory = false, scrollTop = true, isInitial = 
 
   if (isInitial) {
     if (targetRoute !== 'home') {
-      waitForInitialPreload(root.querySelectorAll('img'));
+      waitForInitialPreload([]);
     }
     return;
   }
@@ -1198,7 +1273,7 @@ function mountRoute(route, { pushHistory = false, scrollTop = true, isInitial = 
   const targetImages =
     targetRoute === 'home'
       ? [root.querySelector('#hero-portrait')].filter(Boolean)
-      : root.querySelectorAll('img');
+      : [];
 
   waitForImagesAndMinTime(
     targetImages,
@@ -1208,12 +1283,155 @@ function mountRoute(route, { pushHistory = false, scrollTop = true, isInitial = 
       if (transitionId !== routeTransitionSeq) return;
       hideCompassLoader();
     },
-    8000
+    4000
   );
 }
 
+let offlineModalEl = null;
+let isOfflineBlocked = false;
+
+function ensureOfflineModal() {
+  if (offlineModalEl) return offlineModalEl;
+
+  const modal = document.createElement('div');
+  modal.id = 'offline-blocking-modal';
+  modal.setAttribute('role', 'alertdialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-labelledby', 'offline-modal-title');
+  modal.setAttribute('aria-describedby', 'offline-modal-desc');
+  modal.className =
+    'hidden fixed inset-0 items-center justify-center bg-black/80 backdrop-blur-sm p-6';
+  modal.style.zIndex = '100';
+
+  modal.innerHTML = `
+    <div class="ui-surface ui-border w-full max-w-md rounded-2xl border p-6 sm:p-8 text-center shadow-2xl space-y-5">
+      <div class="mx-auto inline-flex items-center justify-center w-16 h-16 rounded-full bg-white/5 border border-white/12 text-neutral-200" aria-hidden="true">
+        <svg viewBox="0 0 24 24" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2 2l20 20" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5.06 12.66a10.94 10.94 0 0 1 5.17-2.4" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.71 5.05A16 16 0 0 1 22.58 9" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.72 11.06A10.94 10.94 0 0 1 19 12.66" />
+          <circle cx="12" cy="20" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      </div>
+
+      <div class="space-y-2">
+        <p class="ui-muted text-[11px] font-medium uppercase tracking-[0.26em]">
+          Signal Lost
+        </p>
+        <h2 id="offline-modal-title" class="ui-text font-serif text-2xl sm:text-3xl font-normal">
+          No Internet Connection
+        </h2>
+        <p id="offline-modal-desc" class="ui-muted text-sm leading-relaxed">
+          Your device appears to be offline. Connect to the internet to load photographs, essays, and portfolio updates.
+        </p>
+      </div>
+
+      <div class="pt-1 space-y-3">
+        <button
+          id="offline-retry-btn"
+          type="button"
+          class="ui-accent-fill w-full inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-2.5 rounded-full text-xs sm:text-sm font-medium transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+        >
+          Retry Connection
+        </button>
+        <p id="offline-status-note" aria-live="polite" class="text-xs text-neutral-500">
+          Waiting for network signal...
+        </p>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+  offlineModalEl = modal;
+
+  const retryBtn = modal.querySelector('#offline-retry-btn');
+  const statusNote = modal.querySelector('#offline-status-note');
+
+  retryBtn?.addEventListener('click', async () => {
+    if (retryBtn) {
+      retryBtn.setAttribute('disabled', 'true');
+      retryBtn.textContent = 'Checking Signal...';
+    }
+    if (statusNote) {
+      statusNote.textContent = 'Verifying internet connection...';
+    }
+
+    const ok = await verifyInternetConnectivity();
+    if (ok) {
+      await handleBackOnline();
+    } else if (statusNote) {
+      statusNote.textContent = 'Still offline — please check Wi-Fi or mobile data.';
+    }
+
+    if (retryBtn) {
+      retryBtn.removeAttribute('disabled');
+      retryBtn.textContent = 'Retry Connection';
+    }
+  });
+
+  return modal;
+}
+
+function showOfflineBlockingPopup() {
+  const modal = ensureOfflineModal();
+  if (isOfflineBlocked) return;
+  isOfflineBlocked = true;
+
+  const statusNote = modal.querySelector('#offline-status-note');
+  if (statusNote) {
+    statusNote.textContent = 'Waiting for network signal...';
+  }
+
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  document.documentElement.style.overflow = 'hidden';
+  document.body.style.overflow = 'hidden';
+  modal.querySelector('#offline-retry-btn')?.focus({ preventScroll: true });
+}
+
+function hideOfflineBlockingPopup() {
+  if (!offlineModalEl || !isOfflineBlocked) return;
+  isOfflineBlocked = false;
+  offlineModalEl.classList.add('hidden');
+  offlineModalEl.classList.remove('flex');
+  document.documentElement.style.overflow = '';
+  document.body.style.overflow = '';
+}
+
+async function handleBackOnline() {
+  hideOfflineBlockingPopup();
+  await loadPortfolioData({ force: true });
+  const activeRoute = currentActiveRoute || resolveRouteFromLocation();
+  currentActiveRoute = null;
+  mountRoute(activeRoute, { pushHistory: false, scrollTop: false, isInitial: false });
+}
+
+function initOfflineMonitor() {
+  window.addEventListener('offline', () => {
+    showOfflineBlockingPopup();
+  });
+
+  window.addEventListener('online', () => {
+    handleBackOnline();
+  });
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    showOfflineBlockingPopup();
+  }
+}
+
 async function bootApp() {
+  applySiteTheme(SITE_CONFIG.theme);
+  const initialRoute = resolveRouteFromLocation();
+  const cleanInitialUrl =
+    getRouteUrl(initialRoute) + window.location.search + window.location.hash;
+  window.history.replaceState({ route: initialRoute }, '', cleanInitialUrl);
+
   initLightbox();
+  initOfflineMonitor();
 
   document.addEventListener('click', async (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
@@ -1227,6 +1445,10 @@ async function bootApp() {
     if (!targetRoute || !ROUTE_META[targetRoute]) return;
 
     e.preventDefault();
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      showOfflineBlockingPopup();
+      return;
+    }
     await loadPortfolioData();
     mountRoute(targetRoute, { pushHistory: true, scrollTop: true, isInitial: false });
     document.getElementById('main-content')?.focus({ preventScroll: true });
@@ -1239,11 +1461,10 @@ async function bootApp() {
   });
 
   await loadPortfolioData();
+  if (LAST_FETCH_NETWORK_FAILED) {
+    showOfflineBlockingPopup();
+  }
 
-  const initialRoute = resolveRouteFromLocation();
-  const cleanInitialUrl =
-    getRouteUrl(initialRoute) + window.location.search + window.location.hash;
-  window.history.replaceState({ route: initialRoute }, '', cleanInitialUrl);
   mountRoute(initialRoute, { pushHistory: false, scrollTop: false, isInitial: true });
 }
 

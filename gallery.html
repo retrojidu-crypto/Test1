@@ -3,6 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080808" />
+    <script>
+      (function () {
+        var p = window.location.pathname || '/';
+        var clean = p
+          .replace(/\/index\.html$/i, '/')
+          .replace(/\/quotes?\.html$/i, '/quote')
+          .replace(/\/quotes\/?$/i, '/quote')
+          .replace(/\/gallery\.html$/i, '/gallery')
+          .replace(/\/(journal|blog)\.html$/i, '/journal')
+          .replace(/\/blog\/?$/i, '/journal');
+        if (clean !== p && window.history && window.history.replaceState) {
+          window.history.replaceState(null, '', clean + window.location.search + window.location.hash);
+        }
+      })();
+    </script>
     <title>Gallery — Jahidul Islam Jihad</title>
     <meta
       name="description"
@@ -20,6 +36,9 @@
     <meta name="twitter:image" content="https://picsum.photos/1200/900?random=1" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="https://i.ibb.co.com/HTzQfRQy/Picsart-26-11-14-22-21-08-763.jpg" />
+    <link rel="preconnect" href="https://cld-nz3.pages.dev" crossorigin />
+    <link rel="preconnect" href="https://images.unsplash.com" crossorigin />
+    <link rel="dns-prefetch" href="https://i.ibb.co.com" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -27,17 +46,38 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./src/styles.css" />
+    <script>
+      (function () {
+        try {
+          var raw = window.localStorage && window.localStorage.getItem('portfolio_ui_theme_v1');
+          if (!raw) return;
+          var t = JSON.parse(raw);
+          if (!t || typeof t !== 'object') return;
+          var s = document.documentElement.style;
+          if (t.background) s.setProperty('--ui-bg', t.background);
+          if (t.surface) s.setProperty('--ui-surface', t.surface);
+          if (t.card) s.setProperty('--ui-card', t.card);
+          if (t.text) s.setProperty('--ui-text', t.text);
+          if (t.muted) s.setProperty('--ui-muted', t.muted);
+          if (t.accent) s.setProperty('--ui-accent', t.accent);
+          if (t.accentText) s.setProperty('--ui-accent-text', t.accentText);
+          if (t.border) s.setProperty('--ui-border', t.border);
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m && t.background) m.setAttribute('content', t.background);
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body data-route="gallery" class="bg-[#080808] text-neutral-100 antialiased selection:bg-white selection:text-neutral-950">
+  <body data-route="gallery" class="ui-bg ui-text antialiased">
     <!-- Ship's Wheel First-Visit Preloader Overlay -->
     <div
       id="page-preloader"
       aria-label="Loading gallery"
-      class="preloader-overlay fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#080808]"
+      class="preloader-overlay fixed inset-0 z-50 flex flex-col items-center justify-center"
     >
       <svg
         viewBox="0 0 80 80"
-        class="helm-wheel-spin w-16 h-16 text-neutral-200"
+        class="helm-wheel-spin w-16 h-16 ui-text"
         fill="none"
         aria-hidden="true"
       >
@@ -60,7 +100,7 @@
         <circle cx="64" cy="16" r="2" fill="currentColor" />
         <circle cx="16" cy="64" r="2" fill="currentColor" />
       </svg>
-      <p class="mt-4 font-serif italic text-xs tracking-[0.22em] text-neutral-400">
+      <p class="mt-4 font-serif italic text-xs tracking-[0.22em] ui-muted">
         Jahidul Islam Jihad
       </p>
     </div>
@@ -78,7 +118,7 @@
 
     <a
       href="#main-content"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-md focus:bg-white focus:text-neutral-950 focus:text-sm focus:font-medium focus:shadow-lg"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-md focus:bg-[var(--ui-accent)] focus:text-[var(--ui-accent-text)] focus:text-sm focus:font-medium focus:shadow-lg"
     >
       Skip to main content
     </a>

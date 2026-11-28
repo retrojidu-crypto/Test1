@@ -11,16 +11,13 @@ function copyStaticAssetsPlugin() {
   return {
     name: 'copy-static-images',
     closeBundle() {
-      const nojekyllSrc = path.resolve(__dirname, '.nojekyll');
-      const nojekyllDest = path.resolve(__dirname, 'dist/.nojekyll');
-      if (fs.existsSync(nojekyllSrc)) {
-        fs.copyFileSync(nojekyllSrc, nojekyllDest);
-      }
-      const faviconSrc = path.resolve(__dirname, 'favicon.svg');
-      const faviconDest = path.resolve(__dirname, 'dist/favicon.svg');
-      if (fs.existsSync(faviconSrc)) {
-        fs.copyFileSync(faviconSrc, faviconDest);
-      }
+      ['.nojekyll', 'favicon.svg', '404.html'].forEach((file) => {
+        const src = path.resolve(__dirname, file);
+        const dest = path.resolve(__dirname, 'dist', file);
+        if (fs.existsSync(src)) {
+          fs.copyFileSync(src, dest);
+        }
+      });
     },
   };
 }
@@ -32,16 +29,42 @@ function cleanUrlsDevPlugin() {
     '/gallery': '/gallery.html',
     '/journal': '/journal.html',
     '/blog': '/journal.html',
+    '/404': '/404.html',
   };
+  const validExactRoutes = new Set([
+    '/',
+    '/index.html',
+    '/quote.html',
+    '/quotes.html',
+    '/gallery.html',
+    '/journal.html',
+    '/blog.html',
+    '/404.html',
+    ...Object.keys(routeRewrites),
+  ]);
   return {
     name: 'clean-urls-dev',
     configureServer(server) {
-      server.middlewares.use((req, _res, next) => {
-        if (req.url) {
+      server.middlewares.use((req, res, next) => {
+        if (req.url && req.method === 'GET') {
           const [pathname, search] = req.url.split('?');
           const normalized = pathname.replace(/\/+$/, '') || '/';
           if (routeRewrites[normalized]) {
             req.url = search ? `${routeRewrites[normalized]}?${search}` : routeRewrites[normalized];
+          } else if (
+            !validExactRoutes.has(normalized) &&
+            !pathname.startsWith('/@') &&
+            !pathname.startsWith('/src/') &&
+            !pathname.startsWith('/node_modules/') &&
+            !/\.[a-z0-9]+$/i.test(pathname)
+          ) {
+            const notFoundPath = path.resolve(__dirname, '404.html');
+            if (fs.existsSync(notFoundPath)) {
+              res.statusCode = 404;
+              res.setHeader('Content-Type', 'text/html; charset=utf-8');
+              res.end(fs.readFileSync(notFoundPath, 'utf8'));
+              return;
+            }
           }
         }
         next();
