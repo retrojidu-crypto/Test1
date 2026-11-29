@@ -419,16 +419,15 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
   container.innerHTML = `
     <div class="ui-bg ui-text min-h-screen flex flex-col spa-view-active">
       <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
-        <!-- HEADER / HERO SECTION (Full Header Background Portrait Behind Greeting & Restored Shadow Vignette) -->
+        <!-- HEADER / HERO SECTION (Full-Bleed Editorial Portrait, Compass Star, Hairline Menu & Wave Curve) -->
         <section
           id="home"
           aria-label="Introduction"
-          class="ui-bg ui-border-subtle relative overflow-hidden border-b"
+          class="ui-bg relative overflow-hidden min-h-[82svh] sm:min-h-[84svh] md:min-h-[620px] lg:min-h-[690px] flex flex-col justify-between"
         >
-          <!-- Header Background Portrait Stage Behind Intro Text (NO unnecessary circle) -->
+          <!-- Full-Bleed Portrait Stage -->
           <div aria-hidden="true" class="absolute inset-0 pointer-events-none overflow-hidden">
-            <div class="relative w-full h-full md:ml-[18%] md:w-[82%] lg:ml-[22%] lg:w-[78%]">
-              <!-- User Portrait in Header Background (NO shimmer) -->
+            <div class="relative w-full h-full md:ml-[14%] md:w-[86%] lg:ml-[18%] lg:w-[82%]">
               <img
                 id="hero-portrait"
                 src="${escapeHtml(hero.portrait || HERO_MEDIA.portrait)}"
@@ -436,61 +435,137 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
                 decoding="async"
                 fetchpriority="high"
                 referrerPolicy="no-referrer"
-                class="w-full h-full object-cover object-[50%_14%] md:object-[58%_16%] grayscale contrast-115 opacity-85"
+                class="w-full h-full object-cover object-[50%_15%] md:object-[58%_16%] grayscale contrast-115 opacity-90"
               />
+            </div>
+            <!-- Editorial Scrim Preserving Portrait Highlights & Legible Left Typography -->
+            <div class="hero-editorial-scrim absolute inset-0"></div>
+          </div>
 
-              <!-- Multi-Directional Darkroom Vignette Shadows for Crisp Text Legibility -->
-              <div class="hero-portrait-vignette absolute inset-0"></div>
-              <div class="hero-fade-left absolute inset-y-0 left-0 w-4/5 md:w-3/5"></div>
-              <div class="hero-fade-right hidden md:block absolute inset-y-0 right-0 w-1/4"></div>
-              <div class="hero-fade-top absolute inset-x-0 top-0 h-20"></div>
-              <div class="hero-fade-bottom absolute inset-x-0 bottom-0 h-3/4 md:h-40"></div>
+          <!-- Top Corner Header Marks: 4-Point Compass Star & Minimal Hairline Menu -->
+          <header class="relative z-30 w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 pt-5 sm:pt-7 flex items-center justify-between">
+            <a
+              href="./"
+              data-spa-link="home"
+              aria-label="Jahidul Islam Jihad — Home"
+              class="inline-flex items-center justify-center w-11 h-11 -ml-2 text-white/95 hover:text-white hover:scale-105 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-full"
+            >
+              <svg viewBox="0 0 36 36" class="w-7 h-7 sm:w-8 sm:h-8 drop-shadow" fill="currentColor" aria-hidden="true">
+                <path d="M18 1.5L20.4 14.2L34.5 18L20.4 21.8L18 34.5L15.6 21.8L1.5 18L15.6 14.2Z" />
+                <path d="M18 18L24.5 11.5M18 18L24.5 24.5M18 18L11.5 24.5M18 18L11.5 11.5" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" opacity="0.72" />
+              </svg>
+            </a>
+
+            <div class="relative">
+              <button
+                id="hero-menu-btn"
+                type="button"
+                aria-label="Open navigation menu"
+                aria-expanded="false"
+                aria-controls="hero-nav-drawer"
+                class="inline-flex items-center justify-end w-11 h-11 -mr-1 text-white/85 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-md cursor-pointer group"
+              >
+                <span class="flex flex-col items-end gap-1.5">
+                  <span
+                    id="hero-menu-line-1"
+                    class="block w-8 sm:w-9 h-[1.5px] bg-current rounded-full transition-all duration-200 group-hover:w-10"
+                  ></span>
+                  <span
+                    id="hero-menu-line-2"
+                    class="block w-0 h-[1.5px] bg-current rounded-full opacity-0 transition-all duration-200"
+                  ></span>
+                </span>
+              </button>
+
+              <nav
+                id="hero-nav-drawer"
+                aria-label="Primary navigation"
+                class="hidden ui-surface ui-border absolute right-0 top-12 w-48 rounded-xl border p-1.5 shadow-2xl backdrop-blur-md"
+              >
+                <a
+                  href="./gallery"
+                  data-spa-link="gallery"
+                  class="ui-text block px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-medium hover:bg-white/10 transition-colors"
+                >
+                  Gallery
+                </a>
+                <a
+                  href="./journal"
+                  data-spa-link="journal"
+                  class="ui-text block px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-medium hover:bg-white/10 transition-colors"
+                >
+                  Sea Journal
+                </a>
+                <a
+                  href="./quote"
+                  data-spa-link="quote"
+                  class="ui-text block px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-medium hover:bg-white/10 transition-colors"
+                >
+                  All Quotes
+                </a>
+                <a
+                  href="#contact"
+                  class="ui-muted hover:text-white block px-3.5 py-2.5 rounded-lg text-xs sm:text-sm transition-colors"
+                >
+                  Let&rsquo;s Connect
+                </a>
+              </nav>
+            </div>
+          </header>
+
+          <!-- Editorial Typography Block Overlaid in Lower-Left -->
+          <div class="relative z-20 w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 pt-28 sm:pt-32 md:pt-20 pb-16 sm:pb-24 md:pb-24 flex items-end justify-between gap-8">
+            <div class="max-w-xl space-y-5">
+              <p class="ui-muted text-[11px] font-medium uppercase tracking-[0.28em]">
+                ${escapeHtml(hero.greeting)}
+              </p>
+
+              <h1 class="ui-text font-serif font-normal text-[40px] sm:text-[48px] lg:text-[60px] leading-[1.03] tracking-tight">
+                ${escapeHtml(hero.firstName)}
+                <span class="block italic font-normal text-[36px] sm:text-[44px] lg:text-[56px] text-neutral-100 mt-1">
+                  ${escapeHtml(hero.lastName)}
+                </span>
+              </h1>
+
+              <div class="flex items-start gap-4 pt-1">
+                <span aria-hidden="true" class="w-8 h-px bg-white/35 mt-3 shrink-0"></span>
+                <p class="text-sm sm:text-base leading-relaxed text-neutral-300">
+                  ${roleLinesHtml}
+                </p>
+              </div>
+            </div>
+
+            <!-- Subtle Ship Scroll Cue on Bottom-Right -->
+            <div class="hidden sm:flex items-center pb-1 shrink-0">
+              <a
+                href="#quotes"
+                aria-label="Scroll down to quotes, biography, and gallery"
+                title="Scroll down"
+                class="inline-flex items-center justify-center min-h-[44px] min-w-[56px] px-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white group"
+              >
+                ${renderShipWaveIndicator()}
+              </a>
             </div>
           </div>
 
-          <div class="relative z-10 max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 pt-56 sm:pt-64 pb-10 md:py-20 lg:py-24">
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-center">
-              <!-- Editorial Typography Column Overlaid on Background Shadow -->
-              <div class="md:col-span-5 flex flex-col justify-between md:min-h-[420px] lg:min-h-[460px]">
-                <div class="space-y-5">
-                  <p class="ui-muted text-[11px] font-medium uppercase tracking-[0.28em]">
-                    ${escapeHtml(hero.greeting)}
-                  </p>
-
-                  <h1 class="ui-text font-serif font-normal text-[40px] sm:text-[48px] lg:text-[60px] leading-[1.03] tracking-tight">
-                    ${escapeHtml(hero.firstName)}
-                    <span class="block italic font-normal text-[36px] sm:text-[44px] lg:text-[56px] text-neutral-100 mt-1">
-                      ${escapeHtml(hero.lastName)}
-                    </span>
-                  </h1>
-
-                  <div class="flex items-start gap-4 pt-1">
-                    <span aria-hidden="true" class="w-8 h-px bg-white/35 mt-3 shrink-0"></span>
-                    <p class="text-sm sm:text-base leading-relaxed text-neutral-300">
-                      ${roleLinesHtml}
-                    </p>
-                  </div>
-
-                  <p class="ui-muted font-serif italic text-sm pt-1">
-                    &ldquo;${escapeHtml(hero.tagline)}&rdquo;
-                  </p>
-                </div>
-
-                <!-- Smooth Realistic Ship & 2-Line Wave Scroll Cue -->
-                <div class="mt-8 md:mt-10 flex items-center justify-center md:justify-start">
-                  <a
-                    href="#quotes"
-                    aria-label="Scroll down to quotes, biography, and gallery"
-                    title="Scroll down"
-                    class="inline-flex items-center justify-center min-h-[44px] min-w-[56px] px-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white group"
-                  >
-                    ${renderShipWaveIndicator()}
-                  </a>
-                </div>
-              </div>
-
-              <div aria-hidden="true" class="hidden md:block md:col-span-7 pointer-events-none"></div>
-            </div>
+          <!-- Shallow Horizon Wave Curve Divider into Content -->
+          <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 z-10 leading-none">
+            <svg
+              viewBox="0 0 1440 60"
+              preserveAspectRatio="none"
+              class="block w-full h-7 sm:h-10 md:h-12"
+            >
+              <path
+                d="M0,12 C380,46 1040,46 1440,6 L1440,60 L0,60 Z"
+                style="fill: var(--ui-bg);"
+              />
+              <path
+                d="M0,12 C380,46 1040,46 1440,6"
+                fill="none"
+                stroke="rgba(255,255,255,0.16)"
+                stroke-width="1.25"
+              />
+            </svg>
           </div>
         </section>
 
@@ -800,6 +875,55 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
   if (waitPreloader) {
     waitForInitialPreload([container.querySelector('#hero-portrait')]);
   }
+
+  // Minimal Hero Top-Right Hairline Menu Drawer
+  const heroMenuBtn = container.querySelector('#hero-menu-btn');
+  const heroNavDrawer = container.querySelector('#hero-nav-drawer');
+  const heroMenuLine1 = container.querySelector('#hero-menu-line-1');
+  const heroMenuLine2 = container.querySelector('#hero-menu-line-2');
+
+  const setHeroMenuOpen = (isOpen) => {
+    if (!heroMenuBtn || !heroNavDrawer) return;
+    heroMenuBtn.setAttribute('aria-expanded', String(isOpen));
+    heroMenuBtn.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+    if (isOpen) {
+      heroNavDrawer.classList.remove('hidden');
+      heroMenuLine1?.classList.add('rotate-45', 'translate-y-[3.5px]');
+      heroMenuLine2?.classList.remove('w-0', 'opacity-0');
+      heroMenuLine2?.classList.add('w-8', 'sm:w-9', 'opacity-100', '-rotate-45', '-translate-y-[3.5px]');
+    } else {
+      heroNavDrawer.classList.add('hidden');
+      heroMenuLine1?.classList.remove('rotate-45', 'translate-y-[3.5px]');
+      heroMenuLine2?.classList.add('w-0', 'opacity-0');
+      heroMenuLine2?.classList.remove('w-8', 'sm:w-9', 'opacity-100', '-rotate-45', '-translate-y-[3.5px]');
+    }
+  };
+
+  heroMenuBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const currentlyOpen = heroMenuBtn.getAttribute('aria-expanded') === 'true';
+    setHeroMenuOpen(!currentlyOpen);
+  });
+
+  heroNavDrawer?.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => setHeroMenuOpen(false));
+  });
+
+  const handleHeroDocClick = (e) => {
+    if (!heroNavDrawer || heroNavDrawer.classList.contains('hidden')) return;
+    if (heroMenuBtn?.contains(e.target) || heroNavDrawer.contains(e.target)) return;
+    setHeroMenuOpen(false);
+  };
+
+  const handleHeroMenuEsc = (e) => {
+    if (e.key === 'Escape' && heroMenuBtn?.getAttribute('aria-expanded') === 'true') {
+      setHeroMenuOpen(false);
+      heroMenuBtn.focus();
+    }
+  };
+
+  document.addEventListener('click', handleHeroDocClick);
+  document.addEventListener('keydown', handleHeroMenuEsc);
 
   // Initialize Auto-Scrolling Quotes & Swapping Signatures
   const quoteCarousel = container.querySelector('#quote-carousel');
@@ -1208,6 +1332,8 @@ function renderHomeView(container, { waitPreloader = false } = {}) {
 
   return () => {
     if (timerId !== null) window.clearInterval(timerId);
+    document.removeEventListener('click', handleHeroDocClick);
+    document.removeEventListener('keydown', handleHeroMenuEsc);
     desktopMq.removeEventListener('change', syncActiveGalleryViewport);
     if (mobileTrack && onMobileStripScroll) {
       mobileTrack.removeEventListener('scroll', onMobileStripScroll);
